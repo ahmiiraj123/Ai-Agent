@@ -24,3 +24,22 @@ test('only the intended origin and bounded tokenized requests reach storage',asy
  assert.notEqual(calls[0].p.token,token);
  assert.equal(calls[0].p.signal,signal);
 });
+test('peer setup uses both Cloudflare STUN ports and waits for useful gathering',async()=>{
+ const {iceConfig,waitForCandidates}=await import('../public/voice-ice.mjs');
+ assert.deepEqual(iceConfig.iceServers[0].urls,['stun:stun.cloudflare.com:3478','stun:stun.cloudflare.com:443']);
+ const pc=new EventTarget();
+ pc.iceGatheringState='gathering';
+ pc.localDescription={sdp:'v=0\r\n'};
+ const pending=waitForCandidates(pc,250);
+ setTimeout(()=>{
+  pc.localDescription={sdp:'v=0\r\na=candidate:1 1 UDP 1 192.0.2.2 1234 typ srflx\r\n'};
+  pc.iceGatheringState='complete';
+  pc.dispatchEvent(new Event('icegatheringstatechange'));
+ },20);
+ await pending;
+ assert.match(pc.localDescription.sdp,/typ srflx/);
+ const empty=new EventTarget();
+ empty.iceGatheringState='gathering';
+ empty.localDescription={sdp:'v=0\r\n'};
+ await assert.rejects(waitForCandidates(empty,5),/network/);
+});

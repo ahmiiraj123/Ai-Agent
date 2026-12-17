@@ -34,7 +34,10 @@ begin
   if r.guest=tk then return '{"ok":true}';end if;
   return jsonb_build_object('offer',r.offer);
  elsif a='end' then
-  delete from agent_voice.rooms where id=rid and (host=tk or guest=tk);
+  -- Close immediately and erase credentials and connection details. Keep only
+  -- an unusable room marker for ten minutes, then garbage-collect on a new start.
+  update agent_voice.rooms set host='',invite='',guest=null,offer='',answer=null,
+    expires=statement_timestamp()+interval '10 minutes' where id=rid and (host=tk or guest=tk);
   if not found then return null;end if;
   return '{"ok":true}';
  end if;
