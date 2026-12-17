@@ -15,8 +15,8 @@ class FakeNode {
  descendants(){return this.children.flatMap(child=>[child,...child.descendants()]);}
 }
 test("preview entry point supports sample Q&A, citation, chat, upload, and removal",async()=>{
- const html=readFileSync(new URL("../public/index.html",import.meta.url),"utf8");
- const css=readFileSync(new URL("../public/styles.css",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../archive/ai-agent-web/index.html",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../archive/ai-agent-web/styles.css",import.meta.url),"utf8");
  assert.match(html,/name="viewport"/);
  assert.match(css,/@media\(max-width:760px\)/);
  assert.match(html,/role="log" aria-live="polite"/);
@@ -26,7 +26,7 @@ test("preview entry point supports sample Q&A, citation, chat, upload, and remov
  nodes.upload.append(new FakeNode("button"));
  globalThis.document={getElementById:id=>nodes[id],querySelectorAll:()=>[sample],createElement:tag=>new FakeNode(tag)};
  globalThis.matchMedia=()=>({matches:true});
- await import("../public/app.mjs");
+ await import("../archive/ai-agent-web/app.mjs");
  assert.equal(nodes.rail.open,false);
  assert.equal(nodes.docs.children.length,3);
  sample.dispatch("click");
