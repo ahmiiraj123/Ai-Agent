@@ -14,6 +14,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - run: npm install --no-save --no-package-lock @electric-sql/pglite@0.6.3 jsqr@1.4.0
       - run: node --test tests/*.test.mjs
-      - run: npm install --no-save --no-package-lock @electric-sql/pglite@0.6.3
       - run: node tests/voice-rooms.mjs

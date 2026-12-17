@@ -1,3 +1,4 @@
+import {renderInviteQr} from './voice-invite-qr.mjs';
 import {randomToken,validToken} from './call-crypto.mjs';
 import {audioCipher} from './relay-crypto.mjs';
 const endpoint='wss://br-dark-thunder-bghnig5l-voicerelay.compute.c-9.eu-central-1.aws.neon.tech/relay';
@@ -5,12 +6,18 @@ const $=x=>document.getElementById(x), say=s=>{$('state').textContent=s;};
 const args=new URLSearchParams(location.hash.slice(1));
 const uuid=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(s??'');
 const incoming=uuid(args.get('room'))&&validToken(args.get('key'))&&validToken(args.get('invite'));
-let current=null,consumed=false;
+let current=null,consumed=false,lastQrUrl=null;
 const show=(id,on)=>{$(id).hidden=!on;};
 function controls(){
  show('start',!current&&!incoming);show('join',!current&&incoming&&!consumed);
  show('end',!!current);show('mute',!!current?.ready);
- show('copy',!!current?.url);show('inviteWrap',!!current?.url);
+ const url=current?.url??null;
+ show('copy',!!url);show('inviteWrap',!!url);
+ if(url!==lastQrUrl){
+  lastQrUrl=url;
+  try{show('inviteQr',renderInviteQr($('inviteQrCanvas'),url));}
+  catch{show('inviteQr',false);}
+ }
 }
 function stop(r,message){
  if(current!==r)return;
@@ -62,7 +69,7 @@ async function start(role){
    if(data==='created'&&host){
     clearTimeout(r.timeout);const url=new URL(location.pathname,location.origin);
     url.hash=new URLSearchParams({room:r.room,key:r.key,invite:r.invite}).toString();r.url=url.href;$('invite').value=r.url;
-    say('Waiting for your guest. Share the private link.');controls();
+    say('Waiting for your guest. Share the link or let them scan the QR code.');controls();
    }else if(data==='ready'){
     clearTimeout(r.timeout);r.ready=true;r.url=null;$('invite').value='';
     if(!host){consumed=true;history.replaceState(null,'',location.pathname);}
