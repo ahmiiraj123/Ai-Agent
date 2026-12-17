@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { findAnswer } from "../public/local-search.mjs";
+import { findAnswer } from "../archive/ai-agent-web/local-search.mjs";
 const docs=[
  {id:"return",name:"Returns policy.txt",passages:["Customers can request a refund within 14 calendar days after delivery. Contact support with your order number.","Approved refunds are returned to the original payment method within five business days."]},
  {id:"support",name:"Support hours.txt",passages:["Our support team is available Monday to Friday, 9 am to 5 pm UK time. The help desk is closed on UK bank holidays."]},

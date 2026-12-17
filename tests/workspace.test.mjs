@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createPreview, ask, newChat, addTextFile, getSource, removeDocument} from "../public/workspace.mjs";
+import {createPreview, ask, newChat, addTextFile, getSource, removeDocument} from "../archive/ai-agent-web/workspace.mjs";
 
 test("answer uses the exact cited excerpt from the documents and refuses an unsupported question",()=>{
  const w=createPreview();

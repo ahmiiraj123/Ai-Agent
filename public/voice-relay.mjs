@@ -102,7 +102,7 @@ async function start(role){
   socket.onmessage=({data})=>{
    if(current!==r)return;
    if(data==='created'&&host){
-    clearTimeout(r.timeout);const url=new URL(location.pathname,location.origin);
+    clearTimeout(r.timeout);const url=new URL('/',location.origin);
     url.hash=new URLSearchParams({room:r.room,key:r.key,invite:r.invite}).toString();r.url=url.href;$('invite').value=r.url;
     say('Waiting for your guest','Share the invite link or have them scan the QR code.','busy');controls();
    }else if(data==='ready'){
@@ -134,6 +134,6 @@ $('play').onclick=()=>{const r=current;if(r?.ctx)void r.ctx.resume().then(()=>{i
 $('copy').onclick=async()=>{const url=current?.url;if(!url)return;try{await navigator.clipboard.writeText(url);say('Invite link copied','Send it only to the person you want to call.','success');}catch{$('invite').select();say('Copy the selected link','Your browser didn’t allow automatic copying.','busy');}};
 window.addEventListener('pagehide',()=>{if(current)stop(current,'Call ended.');});
 window.addEventListener('offline',()=>{if(current)stop(current,explainCallIssue('offline'));});
-if(incoming){$('heading').textContent='Join a voice call';$('intro').textContent='You’ve received a private one-to-one invitation.';say('You’re invited','Tap Join call and allow microphone access.');}
+if(incoming){document.body.dataset.mode='guest';$('heading').textContent='Join a voice call';$('intro').textContent='You’ve received a private one-to-one invitation.';say('You’re invited','Tap Join call and allow microphone access.');}
 else if(location.hash)say(explainCallIssue('invalid'));
 controls();

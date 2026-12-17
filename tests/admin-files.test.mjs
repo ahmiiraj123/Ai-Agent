@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {prepareAdminDocument,openAdminLibrary,LIBRARY_DB} from "../public/admin-store.mjs";
-import {findAnswer} from "../public/local-search.mjs";
-import {createPreview,ask} from "../public/workspace.mjs";
+import {prepareAdminDocument,openAdminLibrary,LIBRARY_DB} from "../archive/ai-agent-web/admin-store.mjs";
+import {findAnswer} from "../archive/ai-agent-web/local-search.mjs";
+import {createPreview,ask} from "../archive/ai-agent-web/workspace.mjs";
 test("uses private library sources and never shares them with the public sample",()=>{
  const raw=new TextEncoder().encode("Fountain Workshop\n\nThe fountain workshop costs £35.").buffer;
  const doc=prepareAdminDocument("Fountain rates.txt",raw,"owner-1");
