@@ -35,32 +35,22 @@ export function getSource(w,source){
  const text=doc?.passages[source.passage];
  return typeof text==="string"?{name:doc.name,text}:null;
 }
-function rankedSources(w,question){
+export function ask(w,value){
+ const question=typeof value==="string"?value.trim():"";
+ if(!question)throw Error("Enter a question.");
+ if(question.length>LIMITS.questionChars)throw Error("Keep your question within 1200 characters.");
+ const chat=w.chats.find(c=>c.id===w.selectedChatId)??newChat(w);
+ if(!chat.messages.length)chat.title=question;
+ chat.messages.push({kind:"question",text:question});
  const query=[...tokens(question)], candidates=[];
  for(const doc of w.documents)for(const [passage,text] of doc.passages.entries()){
   const terms=tokens(text),matches=query.filter(word=>terms.has(word)).length;
   if(query.length&&matches>=Math.max(1,Math.ceil(query.length*0.4)))candidates.push({matches,text,passage,doc});
  }
- return candidates.sort((a,b)=>b.matches-a.matches||b.text.length-a.text.length);
-}
-export function previewSources(w,question){
- return rankedSources(w,question).slice(0,6).map(({doc,passage,text},index)=>({id:"p-"+(index+1),text,documentId:doc.id,passage,label:doc.name}));
-}
-export function recordAnswer(w,question,answer,chatId=w.selectedChatId){
- const chat=w.chats.find(c=>c.id===chatId);
- if(!chat)return false;
- if(!chat.messages.length)chat.title=question;
- chat.messages.push({kind:"question",text:question},answer);
- return true;
-}
-export function ask(w,value){
- const question=typeof value==="string"?value.trim():"";
- if(!question)throw Error("Enter a question.");
- if(question.length>LIMITS.questionChars)throw Error("Keep your question within 1200 characters.");
- if(!w.chats.some(c=>c.id===w.selectedChatId))newChat(w);
- const best=rankedSources(w,question)[0];
+ candidates.sort((a,b)=>b.matches-a.matches||b.text.length-a.text.length);
  let answer={kind:"answer",text:"I couldn’t find an answer in your files. Try a more specific question or add a relevant document.",sources:[]};
- if(best)answer={kind:"answer",text:best.text,sources:[{documentId:best.doc.id,passage:best.passage,label:best.doc.name}]};
- recordAnswer(w,question,answer);
- return answer;
+ if(candidates.length){
+  const best=candidates[0];answer={kind:"answer",text:best.text,sources:[{documentId:best.doc.id,passage:best.passage,label:best.doc.name}]};
+ }
+ chat.messages.push(answer);return answer;
 }
