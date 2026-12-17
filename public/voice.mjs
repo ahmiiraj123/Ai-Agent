@@ -1,4 +1,5 @@
 import {randomToken,validToken,seal,open} from './call-crypto.mjs';
+import {iceConfig,waitForCandidates} from './voice-ice.mjs';
 const endpoint='https://br-weathered-sky-bhs8b727-voicecall.compute.c-10.eu-central-1.aws.neon.tech/';
 const $=s=>document.getElementById(s), ui=Object.fromEntries(['start','join','end','mute','copy','play','invite','inviteWrap','audio','state','heading','intro'].map(s=>[s,$(s)]));
 const args=new URLSearchParams(location.hash.slice(1)),fragmentRoom=args.get('room'),fragmentKey=args.get('key'),fragmentInvite=args.get('invite');
@@ -29,7 +30,7 @@ async function mic(r){
  const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
  if(!own(r)){for(const t of stream.getTracks())t.stop();throw Error('Call ended.');}
  r.stream=stream;
- const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.cloudflare.com:3478'}]});r.pc=pc;
+ const pc=new RTCPeerConnection(iceConfig);r.pc=pc;
  for(const t of stream.getAudioTracks())pc.addTrack(t,stream);
  pc.ontrack=e=>{if(!own(r))return;ui.audio.srcObject=e.streams[0]??new MediaStream([e.track]);void ui.audio.play().catch(()=>{if(own(r))visible('play');});};
  pc.onconnectionstatechange=()=>{if(!own(r))return;
@@ -38,14 +39,6 @@ async function mic(r){
   if(pc.connectionState==='failed'){void finish(r,'Couldn’t connect. Try a different network or send a fresh invite.');}
  };
  controls();return pc;
-}
-function gather(pc){
- if(pc.iceGatheringState==='complete')return Promise.resolve();
- return new Promise(resolve=>{
-  const done=()=>{clearTimeout(wait);pc.removeEventListener('icegatheringstatechange',check);resolve();};
-  const check=()=>{if(pc.iceGatheringState==='complete')done();};
-  const wait=setTimeout(done,4500);pc.addEventListener('icegatheringstatechange',check);check();
- });
 }
 function peerDescription(value,kind){
  if(value?.type!==kind||typeof value.sdp!=='string'||!value.sdp.startsWith('v=0'))throw Error('The connection details could not be verified.');
@@ -79,7 +72,7 @@ async function start(side){
  try{
   say('Allow microphone access to continue.');const pc=await mic(r);
   if(side==='host'){
-   await pc.setLocalDescription(await pc.createOffer());await gather(pc);if(!own(r))return;
+   await pc.setLocalDescription(await pc.createOffer());await waitForCandidates(pc);if(!own(r))return;
    const invite=randomToken();
    await api('start',r,{invite,signal:await seal(r.key,r.room,'offer',pc.localDescription.toJSON())});
    r.saved=true;if(!own(r)){void api('end',r).catch(()=>{});return;}
@@ -89,7 +82,7 @@ async function start(side){
   }else{
    const temp={...r,token:fragmentInvite}, result=await api('read',temp);if(!own(r))return;
    await pc.setRemoteDescription(peerDescription(await open(r.key,r.room,'offer',result.offer),'offer'));
-   await pc.setLocalDescription(await pc.createAnswer());await gather(pc);if(!own(r))return;
+   await pc.setLocalDescription(await pc.createAnswer());await waitForCandidates(pc);if(!own(r))return;
    await api('join',temp,{guest:r.token,signal:await seal(r.key,r.room,'answer',pc.localDescription.toJSON())});
    r.saved=true;if(!own(r)){void api('end',r).catch(()=>{});return;}
    history.replaceState(null,'',location.pathname);if(!r.connected)say('Connecting audio…');
