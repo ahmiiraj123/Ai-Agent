@@ -1,10 +1,9 @@
+import {findAnswer} from "./local-search.mjs";
 const exampleDocuments=[
  {name:"Returns policy.txt",text:"Return window\n\nCustomers can request a refund within 14 calendar days after delivery. Contact support with your order number and keep the original packaging.\n\nApproved refunds are returned to the original payment method within five business days."},
  {name:"Support hours.txt",text:"Help desk\n\nOur support team is available Monday to Friday, 9 am to 5 pm UK time. The help desk is closed on UK bank holidays.\n\nIf you contact us outside those hours, leave your order number and we’ll reply on the next working day."},
  {name:"Product guide.txt",text:"Starter and Team plans\n\nThe Starter plan includes one workspace and one owner. The Team plan includes up to five teammates and a shared workspace.\n\nBoth sample plans can be changed monthly."}
 ];
-const stop=new Set("a an and are at be can could did do does for from had has have how i in is it my of on or should the there this to was what when where which who will with would you your".split(" "));
-const tokens=text=>new Set((text.toLocaleLowerCase().match(/[\p{L}\p{N}]+/gu)??[]).map(w=>w.replace(/s$/,"")).filter(w=>w&&!stop.has(w)));
 const makeId=w=>String(++w.serial);
 export const LIMITS=Object.freeze({fileBytes:1048576,questionChars:1200});
 export function createPreview(){
@@ -42,15 +41,7 @@ export function ask(w,value){
  const chat=w.chats.find(c=>c.id===w.selectedChatId)??newChat(w);
  if(!chat.messages.length)chat.title=question;
  chat.messages.push({kind:"question",text:question});
- const query=[...tokens(question)], candidates=[];
- for(const doc of w.documents)for(const [passage,text] of doc.passages.entries()){
-  const terms=tokens(text),matches=query.filter(word=>terms.has(word)).length;
-  if(query.length&&matches>=Math.max(1,Math.ceil(query.length*0.4)))candidates.push({matches,text,passage,doc});
- }
- candidates.sort((a,b)=>b.matches-a.matches||b.text.length-a.text.length);
- let answer={kind:"answer",text:"I couldn’t find an answer in your files. Try a more specific question or add a relevant document.",sources:[]};
- if(candidates.length){
-  const best=candidates[0];answer={kind:"answer",text:best.text,sources:[{documentId:best.doc.id,passage:best.passage,label:best.doc.name}]};
- }
+ const found=findAnswer(w.documents,question);
+ const answer={kind:"answer",...(found??{text:"I couldn’t find an answer in your files. Try a more specific question or add a relevant document.",sources:[]})};
  chat.messages.push(answer);return answer;
 }
