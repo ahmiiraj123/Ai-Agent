@@ -1,1 +1,43 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src wss://br-dark-thunder-bghnig5l-voicerelay.compute.c-9.eu-central-1.aws.neon.tech; media-src 'self' blob:; base-uri 'none'; form-action 'none'"><title>Voice Call | Ai-Agent</title><link rel="stylesheet" href="./voice.css?v=invite-qr-1"><script type="module" src="./voice-relay.mjs?v=invite-qr-1"></script></head><body><main><a class="back" href="./">← Back to workspace</a><section class="card"><span class="eyebrow">AI-AGENT · VOICE</span><h1 id="heading">Start a voice call</h1><p id="intro">Talk one-to-one without an account. Share the private invite only with the person you want to call.</p><p id="state" role="status" aria-live="polite">Ready when you are.</p><div class="row"><button id="start">Start call</button><button id="join" hidden>Join call</button><button id="copy" hidden>Copy invite link</button><button id="mute" aria-pressed="false" hidden>Mute</button><button id="end" hidden>End call</button><button id="play" hidden>Enable sound</button></div><section id="inviteWrap" aria-label="Private call invitation" hidden><label class="invite-link">Private invite link<input id="invite" type="text" readonly></label><figure id="inviteQr" class="invite-qr" hidden><canvas id="inviteQrCanvas" role="img" aria-label="Private call invite QR code"></canvas><figcaption>Scan to join</figcaption></figure></section><audio id="audio" autoplay playsinline></audio><p class="note">One guest per invite. Calls aren’t recorded. Keep this page open during the call. One-to-one calls can use different networks. Calls are limited to 30 minutes.</p></section></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src wss://br-dark-thunder-bghnig5l-voicerelay.compute.c-9.eu-central-1.aws.neon.tech; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<title>Voice Call | Ai-Agent</title>
+<link rel="stylesheet" href="./voice.css?v=studio-1">
+<script type="module" src="./voice-relay.mjs?v=studio-1"></script>
+</head>
+<body>
+<main>
+<header class="topbar"><a class="back" href="./">← Workspace</a><span>AI-AGENT <b>/</b> VOICE</span></header>
+<section class="card" aria-labelledby="heading">
+ <div class="eyebrow"><span aria-hidden="true">●</span> PRIVATE VOICE ROOM</div>
+ <h1 id="heading">Start a voice call</h1>
+ <p class="intro" id="intro">Talk one-to-one. Share a private invite link or QR code.</p>
+ <div id="statusWrap" class="status" data-tone="idle" role="status" aria-live="polite" aria-atomic="true">
+  <span class="status-dot" aria-hidden="true"></span>
+  <div><strong id="state">Ready when you are</strong><p id="hint">No account needed. We’ll ask for microphone access when you start.</p></div>
+ </div>
+ <div id="participants" class="participants" aria-label="Call participants" hidden>
+  <section class="person"><span id="youAvatar" class="avatar" aria-hidden="true"></span><div><strong id="youName"></strong><p id="micState">You</p></div></section>
+  <section class="person"><span id="peerAvatar" class="avatar" data-color="neutral" aria-hidden="true">…</span><div><strong id="peerName">Guest</strong><p id="peerState">Not connected</p></div></section>
+ </div>
+ <div class="row" aria-label="Call controls">
+  <button type="button" id="start">Start call</button><button type="button" id="join" hidden>Join call</button>
+  <button type="button" id="mute" class="secondary" aria-pressed="false" hidden><span class="mic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6"/><path class="mute-line" d="M3 3l18 18"/></svg></span><span id="muteLabel">Mute mic</span></button>
+  <button type="button" id="copy" class="secondary" hidden>Copy invite link</button>
+  <button type="button" id="play" class="secondary" hidden>Enable sound</button>
+  <button type="button" id="end" hidden>End call</button>
+ </div>
+ <section id="inviteWrap" aria-label="Private call invitation" hidden>
+  <div><label class="invite-link">Private invite link<input id="invite" type="text" readonly></label><p class="invite-note">Share only with the person you want to call.</p></div>
+  <figure id="inviteQr" class="invite-qr" hidden><canvas id="inviteQrCanvas" role="img" aria-label="Private call invite QR code"></canvas><figcaption>Scan to join</figcaption></figure>
+ </section>
+ <footer class="note"><span>Encrypted audio</span><span>No recording</span><span>30-minute limit</span></footer>
+</section>
+</main>
+</body>
+</html>
