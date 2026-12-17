@@ -1,0 +1,21 @@
+name: Same-room Reconnect
+on:
+  pull_request:
+    paths:
+      - 'server/voice-free/**'
+      - 'tests/verify-live-resume.mjs'
+      - '.github/workflows/reconnect-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --no-package-lock ws@8
+      - run: node tests/verify-live-resume.mjs
