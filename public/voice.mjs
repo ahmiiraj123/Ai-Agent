@@ -30,7 +30,11 @@ async function mic(r){
  const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
  if(!own(r)){for(const t of stream.getTracks())t.stop();throw Error('Call ended.');}
  r.stream=stream;
- const pc=new RTCPeerConnection(iceConfig);r.pc=pc;
+ controls();return stream;
+}
+function peer(r,iceServers){
+ const stream=r.stream;
+ const pc=new RTCPeerConnection({...iceConfig,iceServers:[...iceConfig.iceServers,...iceServers]});r.pc=pc;
  for(const t of stream.getAudioTracks())pc.addTrack(t,stream);
  pc.ontrack=e=>{if(!own(r))return;ui.audio.srcObject=e.streams[0]??new MediaStream([e.track]);void ui.audio.play().catch(()=>{if(own(r))visible('play');});};
  pc.onconnectionstatechange=()=>{if(!own(r))return;
@@ -70,17 +74,27 @@ async function start(side){
  busy=true;const r={side,room:side==='host'?crypto.randomUUID():fragmentRoom,key:side==='host'?randomToken():fragmentKey,token:randomToken(),errors:0};
  current=r;controls();
  try{
-  say('Allow microphone access to continue.');const pc=await mic(r);
+  say('Allow microphone access to continue.');await mic(r);
   if(side==='host'){
-   await pc.setLocalDescription(await pc.createOffer());await waitForCandidates(pc);if(!own(r))return;
    const invite=randomToken();
-   await api('start',r,{invite,signal:await seal(r.key,r.room,'offer',pc.localDescription.toJSON())});
+   await api('reserve',r,{invite});
    r.saved=true;if(!own(r)){void api('end',r).catch(()=>{});return;}
+   say('Preparing secure audio…');
+   const relay=await api('relay',r).catch(()=>({iceServers:[]}));
+   if(!own(r))return;
+   const pc=peer(r,relay.iceServers??[]);
+   await pc.setLocalDescription(await pc.createOffer());await waitForCandidates(pc);if(!own(r))return;
+   await api('publish',r,{signal:await seal(r.key,r.room,'offer',pc.localDescription.toJSON())});
+   if(!own(r))return;
    const url=new URL(location.pathname,location.origin);
    url.hash=new URLSearchParams({room:r.room,key:r.key,invite}).toString();r.inviteUrl=url.href;ui.invite.value=url.href;
    say('Waiting for the other person. Copy and share the invite.');controls();
   }else{
    const temp={...r,token:fragmentInvite}, result=await api('read',temp);if(!own(r))return;
+   say('Preparing secure audio…');
+   const relay=await api('relay',temp).catch(()=>({iceServers:[]}));
+   if(!own(r))return;
+   const pc=peer(r,relay.iceServers??[]);
    await pc.setRemoteDescription(peerDescription(await open(r.key,r.room,'offer',result.offer),'offer'));
    await pc.setLocalDescription(await pc.createAnswer());await waitForCandidates(pc);if(!own(r))return;
    await api('join',temp,{guest:r.token,signal:await seal(r.key,r.room,'answer',pc.localDescription.toJSON())});
@@ -90,6 +104,7 @@ async function start(side){
   poll(r);
  }catch(e){
   if(own(r)){
+   if(r.saved)void api('end',r).catch(()=>{});
    close(r,e.name==='NotAllowedError'?'Microphone permission was denied. Allow it in browser settings and try again.':e.name==='NotFoundError'?'No microphone was found.':e.message||'Couldn’t start the call.');
    if(incoming&&!/expired|ended/.test(e.message)){hasEnded=false;controls();}
   }

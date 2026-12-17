@@ -43,3 +43,30 @@ test('peer setup uses both Cloudflare STUN ports and waits for useful gathering'
  empty.localDescription={sdp:'v=0\r\n'};
  await assert.rejects(waitForCandidates(empty,5),/network/);
 });
+test('relay credentials require a valid room capability and are returned without upstream secrets',async()=>{
+ const calls=[];
+ const handler=createHandler(async(action,p)=>{calls.push(action);return action==='relay'?(p.token===secretHash?{ok:true}:null):{ok:true};},
+  async()=>[{urls:['turns:turn.cloudflare.com:443?transport=tcp'],username:'temporary',credential:'temporary'}]);
+ const key=randomToken(), secretHash=(await import('node:crypto')).createHash('sha256').update(key).digest('hex');
+ const post=(action,token,extra={})=>handler(new Request('https://neon.example/voice',{method:'POST',headers:{Origin:app,'Content-Type':'application/json'},body:JSON.stringify({action,room,token,...extra})}));
+ assert.equal((await post('relay',randomToken())).status,404);
+ const ok=await post('relay',key);
+ assert.equal(ok.status,200);
+ assert.deepEqual(await ok.json(),{iceServers:[{urls:['turns:turn.cloudflare.com:443?transport=tcp'],username:'temporary',credential:'temporary'}]});
+ assert.equal((await post('reserve',key,{invite:randomToken()})).status,200);
+ assert.equal((await post('publish',key,{signal:'A'.repeat(16)+'.'+'A'.repeat(24)})).status,200);
+ assert.deepEqual(calls,['relay','relay','reserve','publish']);
+});
+test('relay provider uses short-lived credentials and only approved transport URLs',async()=>{
+ const {cloudflareTurn}=await import('../server/voice/turn.mjs');
+ const requested=[];
+ const provider=cloudflareTurn('c'.repeat(32),'backend-only',async(url,init)=>{
+  requested.push({url,init});
+  return new Response(JSON.stringify({iceServers:[{urls:['turns:turn.cloudflare.com:443?transport=tcp','turn:irrelevant.test:123'],username:'short',credential:'only-client'}]}),{status:201});
+ });
+ assert.deepEqual(await provider(),[{urls:['turns:turn.cloudflare.com:443?transport=tcp'],username:'short',credential:'only-client'}]);
+ assert.equal(JSON.parse(requested[0].init.body).ttl,2100);
+ assert.equal(requested[0].init.headers.Authorization,'Bearer backend-only');
+ assert.equal(cloudflareTurn('bad','any'),null);
+ assert.deepEqual(await cloudflareTurn('c'.repeat(32),'secret',async()=>new Response('{}',{status:500}))().then(()=>null,e=>e.message),'Relay temporarily unavailable');
+});
