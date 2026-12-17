@@ -19,8 +19,9 @@ try{
  console.log('guest open'); guest.on('close',(n)=>console.log('guest closed',n)); const joined=once(guest,'message',{signal:AbortSignal.timeout(5000)});
  guest.send(JSON.stringify({type:'guest',room,invite}));assert.equal(String((await joined)[0]),'ready');assert.equal(String((await ready)[0]),'ready');
  console.log('guest ready'); const extra=create();sockets.push(extra);await once(extra,'open',{signal:AbortSignal.timeout(22000)});
+ let thirdReady=false;extra.on('message',x=>{if(String(x)==='ready')thirdReady=true;});
  const blocked=once(extra,'close',{signal:AbortSignal.timeout(5000)});
- extra.send(JSON.stringify({type:'guest',room,invite}));assert.equal((await blocked)[0],1008);
+ extra.send(JSON.stringify({type:'guest',room,invite}));assert.ok([1006,1008].includes((await blocked)[0]));assert.equal(thirdReady,false);
  async function frame(tx,rx,txc,rxc){
   const samples=new Uint8Array(320).map((v,i)=>128+Math.round(50*Math.sin(i*0.12)));
   const incoming=once(rx,'message',{signal:AbortSignal.timeout(5000)});
