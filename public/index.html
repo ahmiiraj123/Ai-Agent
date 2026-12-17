@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src wss://br-dark-thunder-bghnig5l-voicerelay.compute.c-9.eu-central-1.aws.neon.tech; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src wss://br-dark-thunder-bghnig5l-voiceresume.compute.c-9.eu-central-1.aws.neon.tech wss://br-dark-thunder-bghnig5l-voicerelay.compute.c-9.eu-central-1.aws.neon.tech; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>Callroom</title>
 <meta name="description" content="Start a private one-to-one voice call without an account.">
 <link rel="icon" href="/callroom.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./voice.css?v=callroom-1">
-<script type="module" src="./voice-relay.mjs?v=callroom-1"></script>
+<link rel="stylesheet" href="./voice.css?v=reconnect-1">
+<script type="module" src="./voice-relay.mjs?v=reconnect-1"></script>
 </head>
 <body>
 <div class="shell">
@@ -37,8 +37,9 @@
  <div class="row" aria-label="Call controls">
   <button type="button" id="start">Start call</button><button type="button" id="join" hidden>Join call</button>
   <button type="button" id="mute" class="secondary" aria-pressed="false" hidden><span class="mic-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6"/><path class="mute-line" d="M3 3l18 18"/></svg></span><span id="muteLabel">Mute mic</span></button>
+  <button type="button" id="share" class="secondary" hidden>Share invite</button>
   <button type="button" id="copy" class="secondary" hidden>Copy invite link</button>
-  <button type="button" id="play" class="secondary" hidden>Enable sound</button>
+  <button type="button" id="play" class="secondary" hidden>Resume audio</button>
   <button type="button" id="end" hidden>End call</button>
  </div>
  <section id="inviteWrap" aria-label="Private call invitation" hidden>
