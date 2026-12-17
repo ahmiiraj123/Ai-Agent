@@ -42,3 +42,9 @@ test("synthetic preview workspaces never share uploaded text",()=>{
  assert.equal(getSource(b,{documentId:file.id,passage:0}),null);
  assert.deepEqual(ask(b,"Nebulacake pickup").sources,[]);
 });
+
+test("the Team plan example returns the cited Team excerpt",()=>{
+ const w=createPreview(),r=ask(w,"What does the Team plan include?");
+ assert.match(r.text,/five teammates/);
+ assert.ok(getSource(w,r.sources[0]).text.includes(r.text));
+});
