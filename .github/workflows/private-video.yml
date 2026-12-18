@@ -2,7 +2,7 @@ name: Private video browser checks
 on:
   pull_request:
     paths:
-      - 'public/private-video.mjs'
+      - 'public/private-video*.mjs'
       - 'public/voice-relay.mjs'
       - 'public/index.html'
       - 'public/voice.html'
@@ -19,5 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm install --no-save @sparticuz/chromium@158.0.1 playwright-core@1.66.1
-      - run: node --test tests/private-video.test.mjs && CHROME_BIN=$(command -v google-chrome) node tests/private-video-browser.mjs
+      - run: npm install --no-save @sparticuz/chromium@158.0.1 playwright-core@1.66.1 ws@8
+      - run: node --test tests/private-video*.test.mjs
+      - run: CHROME_BIN=$(command -v google-chrome) node tests/private-video-browser.mjs
+      - run: FORCE_BACKUP=1 LIVE_RELAY=1 CHROME_BIN=$(command -v google-chrome) node tests/private-video-browser.mjs
