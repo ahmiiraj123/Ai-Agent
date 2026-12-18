@@ -4,7 +4,7 @@ import {renderInviteQr} from './voice-invite-qr.mjs';
 import {randomToken,validToken} from './call-crypto.mjs';
 import {audioCipher} from './relay-crypto.mjs';
 import {createVideoFallback} from './private-video-fallback.mjs';
-import {callMode,cameraConstraints,mediaConstraints,createSignalReceiver,encodeSignal,createVideoSession} from './private-video.mjs';
+import {callMode,cameraConstraints,mediaConstraints,createSignalReceiver,encodeSignal,createVideoSession} from './private-video.mjs?v=3';
 const legacyEndpoint='wss://br-dark-thunder-bghnig5l-voicerelay.compute.c-9.eu-central-1.aws.neon.tech/relay';
 const resumeEndpoint='wss://br-dark-thunder-bghnig5l-voiceresume.compute.c-9.eu-central-1.aws.neon.tech/relay-v2';
 const $=x=>document.getElementById(x);
@@ -208,7 +208,7 @@ function connect(r){
    r.url=url.href;$('invite').value=r.url;
    say('Waiting for your guest','Share the invite link or have them scan the QR code.','busy');controls();
   }else if(data==='ready'){
-   clearTimeout(r.timeout);r.admitted=r.ready=true;r.url=null;$('invite').value='';
+   clearTimeout(r.timeout);r.reconnects=0;r.admitted=r.ready=true;r.url=null;$('invite').value='';
    if(!host&&!consumed){consumed=true;history.replaceState(null,'',location.pathname);}
    say('Connected','Both participants are in the room.','success');controls();syncSound(r);
    r.fallback?.begin();void r.video?.start();
@@ -231,7 +231,10 @@ function connect(r){
   if(shouldReconnect(r)){
    controls();
    say('Connection interrupted','This room is still open. Reconnecting on this screen when your connection is back.','busy');
-   if(!document.hidden&&navigator.onLine!==false)r.retry=setTimeout(()=>rejoin(r),1200);
+   if(!document.hidden&&navigator.onLine!==false){
+    const delay=r.mode==='video'?Math.min(4200,900*++r.reconnects):1200;
+    r.retry=setTimeout(()=>rejoin(r),delay);
+   }
    return;
   }
   const offline=navigator.onLine===false;
@@ -243,7 +246,7 @@ async function start(role,mode='audio',withoutCamera=false){
  if(current)return;
  if(navigator.onLine===false){say(explainCallIssue('offline'));return;}
  const host=role==='host';
- const r={role,mode,room:host?crypto.randomUUID():args.get('room'),key:host?randomToken():args.get('key'),invite:host?randomToken():args.get('invite'),
+ const r={role,mode,reconnects:0,room:host?crypto.randomUUID():args.get('room'),key:host?randomToken():args.get('key'),invite:host?randomToken():args.get('invite'),
   resumable:host||args.get('v')==='2',ticket:randomToken(),expiresAt:Date.now()+30*60*1000};
  r.profiles=profilesForRoom(r.room);
  cameraRejected=false;current=r;controls();
