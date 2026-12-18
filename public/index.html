@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src wss://br-dark-thunder-bghnig5l-voiceresume.compute.c-9.eu-central-1.aws.neon.tech wss://br-dark-thunder-bghnig5l-voicerelay.compute.c-9.eu-central-1.aws.neon.tech; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src wss://br-dark-thunder-bghnig5l-voiceresume.compute.c-9.eu-central-1.aws.neon.tech wss://br-dark-thunder-bghnig5l-voicerelay.compute.c-9.eu-central-1.aws.neon.tech; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <title>Callroom</title>
 <meta name="description" content="Start a private one-to-one audio or video call without an account.">
 <link rel="icon" href="/callroom.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./voice.css?v=private-video-1">
-<script type="module" src="./voice-relay.mjs?v=private-video-1"></script>
+<link rel="stylesheet" href="./voice.css?v=private-video-2">
+<script type="module" src="./voice-relay.mjs?v=private-video-2"></script>
 </head>
 <body>
 <div class="shell">
@@ -35,7 +35,7 @@
   <section class="person"><span id="peerAvatar" class="avatar" data-color="neutral" aria-hidden="true">…</span><div><strong id="peerName">Guest</strong><p id="peerState">Not connected</p></div></section>
  </div>
  <section id="videoPanel" class="video-panel" aria-label="Call video" hidden>
-  <div class="video-grid"><figure><video id="localVideo" autoplay muted playsinline></video><figcaption>You</figcaption></figure><figure><video id="remoteVideo" autoplay muted playsinline></video><figcaption>Guest</figcaption></figure></div>
+  <div class="video-grid"><figure><video id="localVideo" autoplay muted playsinline></video><figcaption>You</figcaption></figure><figure><video id="remoteVideo" autoplay muted playsinline></video><img id="remoteBackup" alt="Guest video, low-bandwidth mode" hidden><figcaption>Guest</figcaption></figure></div>
   <p id="videoStatus" role="status" aria-live="polite"></p>
  </section>
  <div class="row" aria-label="Call controls">
