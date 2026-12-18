@@ -41,8 +41,6 @@ export function createVideoSession({role,track,send,onRemote,onStatus,config=ice
  const startPeer=nextId=>{
   dispose();id=nextId;
   const peer=pc=new RTCPeerConnection(config);
-  sender=peer.addTransceiver('video',{direction:'sendrecv'}).sender;
-  if(track)void sender.replaceTrack(track).catch(()=>{if(pc===peer)onStatus('Camera unavailable. Audio still works.');});
   onRemote(null);onStatus('Connecting video…');
   const timedOut=()=>{if(pc===peer)onStatus('Video couldn’t connect on this network. Audio still works.');};
   timeout=setTimeout(timedOut,18000);
@@ -72,7 +70,12 @@ export function createVideoSession({role,track,send,onRemote,onStatus,config=ice
    if(closed||role!=='host')return;
    if(pc&&['connected','connecting'].includes(pc.connectionState))return;
    const peer=startPeer(crypto.randomUUID());
-   try{await peer.setLocalDescription(await peer.createOffer());await signal(peer,'offer');}
+   try{
+    sender=peer.addTransceiver('video',{direction:'sendrecv'}).sender;
+    if(track)await sender.replaceTrack(track);
+    if(pc!==peer)return;
+    await peer.setLocalDescription(await peer.createOffer());await signal(peer,'offer');
+   }
    catch{if(pc===peer)onStatus('Video setup failed. Audio still works.');}
   },
   async receive(m){
@@ -81,6 +84,12 @@ export function createVideoSession({role,track,send,onRemote,onStatus,config=ice
     if(m.type==='offer'&&role==='guest'&&m.id!==id){
      const peer=startPeer(m.id);
      await peer.setRemoteDescription({type:'offer',sdp:m.sdp});
+     if(pc!==peer)return;
+     // Answer on the offered video m-line; another transceiver would not send.
+     const video=peer.getTransceivers().find(t=>t.receiver.track.kind==='video');
+     if(!video)throw new Error('No video track offered');
+     sender=video.sender;video.direction='sendrecv';
+     if(track)await sender.replaceTrack(track);
      if(pc!==peer)return;
      await peer.setLocalDescription(await peer.createAnswer());
      await signal(peer,'answer');
