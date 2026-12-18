@@ -1,0 +1,23 @@
+name: Private video browser checks
+on:
+  pull_request:
+    paths:
+      - 'public/private-video.mjs'
+      - 'public/voice-relay.mjs'
+      - 'public/index.html'
+      - 'public/voice.html'
+      - 'tests/private-video*'
+      - '.github/workflows/private-video.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-save @sparticuz/chromium@158.0.1 playwright-core@1.66.1
+      - run: node --test tests/private-video.test.mjs && CHROME_BIN=$(command -v google-chrome) node tests/private-video-browser.mjs
