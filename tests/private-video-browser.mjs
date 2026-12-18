@@ -17,22 +17,32 @@ const base='http://127.0.0.1:'+server.address().port;
 let browser;const rooms=new Map();
 const forceBackup=process.env.FORCE_BACKUP==='1';
 const liveRelay=process.env.LIVE_RELAY==='1';
+const delayedIce=process.env.DELAYED_ICE==='1';
 try{
  browser=await chromium.launch({executablePath:process.env.CHROME_BIN||await sparticuz.executablePath(),args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--disable-features=WebRtcHideLocalIpsWithMdns','--allow-loopback-in-peer-connection','--force-webrtc-ip-handling-policy=default']});
  async function page(){
   const ctx=await browser.newContext({permissions:['camera','microphone']});
-  await ctx.addInitScript(blockDirect=>{
+  await ctx.addInitScript(({blockDirect,delayIce})=>{
    const capture=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
    window.captureRequests=[];window.testPeers=[];
    const Native=window.RTCPeerConnection;
    window.RTCPeerConnection=class extends Native {
-    constructor(config){super(blockDirect?{iceTransportPolicy:'relay',iceServers:[]}:config);testPeers.push(this);}
+    constructor(config){super(blockDirect?{iceTransportPolicy:'relay',iceServers:[]}:config);this.born=performance.now();testPeers.push(this);}
+    get localDescription(){
+     const desc=super.localDescription;
+     return delayIce&&desc&&performance.now()-this.born<5000
+      ?{type:desc.type,sdp:desc.sdp.replace(/^a=(?:candidate:.*|end-of-candidates)\r?\n/gm,'')}:desc;
+    }
+    addEventListener(name,listener,options){
+     if(delayIce&&name==='icecandidate')return super.addEventListener(name,event=>setTimeout(()=>listener(event),5000),options);
+     return super.addEventListener(name,listener,options);
+    }
    };
    navigator.mediaDevices.getUserMedia=settings=>{captureRequests.push(settings);return capture(settings);};
    window.audioFrames=0;
    const createAudio=AudioContext.prototype.createBuffer;
    AudioContext.prototype.createBuffer=function(...args){audioFrames++;return createAudio.apply(this,args);};
-  },forceBackup);
+  },{blockDirect:forceBackup,delayIce:delayedIce});
   await ctx.routeWebSocket(/voiceresume\./,ws=>{
    if(liveRelay){
     const v=new WebSocket(ws.url(),{origin:'https://ai-agent-preview.pages.dev',handshakeTimeout:12000});
@@ -86,6 +96,19 @@ try{
    })));
    throw e;
   }
+ }
+ if(delayedIce&&!forceBackup){
+  // Simulate a route interruption after both video streams were proven.
+  await guest.evaluate(()=>{
+   const prior=testPeers.at(-1);
+   Object.defineProperty(prior,'connectionState',{value:'disconnected'});
+   prior.dispatchEvent(new Event('connectionstatechange'));
+  });
+  for(const p of [host,guest]){
+   await p.waitForFunction(()=>testPeers.length>=2&&testPeers.at(-1).connectionState==='connected'&&document.querySelector('#remoteVideo').videoWidth>0,{},{timeout:24000});
+  }
+  assert.equal(rooms.size,1,'Recovery must not open another room');
+  console.log('Delayed routes connected and a simulated interruption recovered within the same room.');
  }
  const localTrack=await host.evaluateHandle(()=>document.querySelector('#localVideo').srcObject.getVideoTracks()[0]);
  await host.getByRole('button',{name:'Turn camera off'}).click();
