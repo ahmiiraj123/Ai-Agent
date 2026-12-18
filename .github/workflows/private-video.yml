@@ -22,4 +22,5 @@ jobs:
       - run: npm install --no-save @sparticuz/chromium@158.0.1 playwright-core@1.66.1 ws@8
       - run: node --test tests/private-video*.test.mjs
       - run: CHROME_BIN=$(command -v google-chrome) node tests/private-video-browser.mjs
+      - run: DELAYED_ICE=1 CHROME_BIN=$(command -v google-chrome) node tests/private-video-browser.mjs
       - run: FORCE_BACKUP=1 LIVE_RELAY=1 CHROME_BIN=$(command -v google-chrome) node tests/private-video-browser.mjs
