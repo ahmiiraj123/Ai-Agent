@@ -15,7 +15,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port;
 let browser;const rooms=new Map();
 try{
- browser=await chromium.launch({executablePath:await sparticuz.executablePath(),args:[...sparticuz.args.filter(x=>x!=='--single-process'&&!x.startsWith('--disable-features=')),'--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--disable-features=WebRtcHideLocalIpsWithMdns']});
+ browser=await chromium.launch({executablePath:await sparticuz.executablePath(),args:[...sparticuz.args.filter(x=>x!=='--single-process'&&!x.startsWith('--disable-features=')),'--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--disable-features=WebRtcHideLocalIpsWithMdns','--allow-loopback-in-peer-connection']});
  async function page(){
   const ctx=await browser.newContext({permissions:['camera','microphone']});
   await ctx.addInitScript(()=>{
