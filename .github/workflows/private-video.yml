@@ -20,4 +20,4 @@ jobs:
         with:
           node-version: 24
       - run: npm install --no-save @sparticuz/chromium@158.0.1 playwright-core@1.66.1
-      - run: node --test tests/private-video.test.mjs && node tests/private-video-browser.mjs
+      - run: node --test tests/private-video.test.mjs && CHROME_BIN=$(command -v google-chrome) node tests/private-video-browser.mjs
