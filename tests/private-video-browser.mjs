@@ -73,6 +73,7 @@ try{
  await host.getByRole('button',{name:'Turn camera off'}).click();
  assert.equal(await localTrack.evaluate(t=>t.readyState),'ended');
  await host.getByRole('button',{name:'Turn camera on'}).click();
+ await host.waitForFunction(()=>!!document.querySelector('#localVideo').srcObject?.active);
  const restored=await host.evaluateHandle(()=>document.querySelector('#localVideo').srcObject.getVideoTracks()[0]);
  await host.getByRole('button',{name:'End call'}).click();
  assert.equal(await restored.evaluate(t=>t.readyState),'ended');
