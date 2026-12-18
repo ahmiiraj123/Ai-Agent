@@ -3,6 +3,7 @@ import {explainCallIssue,profilesForRoom,setMicMuted} from './voice-feedback.mjs
 import {renderInviteQr} from './voice-invite-qr.mjs';
 import {randomToken,validToken} from './call-crypto.mjs';
 import {audioCipher} from './relay-crypto.mjs';
+import {callMode,cameraConstraints,mediaConstraints,createSignalReceiver,encodeSignal,createVideoSession} from './private-video.mjs';
 const legacyEndpoint='wss://br-dark-thunder-bghnig5l-voicerelay.compute.c-9.eu-central-1.aws.neon.tech/relay';
 const resumeEndpoint='wss://br-dark-thunder-bghnig5l-voiceresume.compute.c-9.eu-central-1.aws.neon.tech/relay-v2';
 const $=x=>document.getElementById(x);
@@ -29,10 +30,15 @@ function syncSound(r){
 const args=new URLSearchParams(location.hash.slice(1));
 const uuid=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(s??'');
 const incoming=uuid(args.get('room'))&&validToken(args.get('key'))&&validToken(args.get('invite'));
-let current=null,consumed=false,lastQrUrl=null;
+const inviteMode=callMode(args);
+let current=null,consumed=false,lastQrUrl=null,cameraRejected=false;
 const show=(id,on)=>{$(id).hidden=!on;};
 function controls(){
- show('start',!current&&!incoming);show('join',!current&&incoming&&!consumed);
+ show('start',!current&&!incoming);show('startVideo',!current&&!incoming);show('join',!current&&incoming&&!consumed);
+ show('audioOnly',!current&&incoming&&!consumed&&cameraRejected);
+ show('videoPanel',current?.mode==='video');show('camera',!!current?.video);
+ $('camera').textContent=current?.camera?'Turn camera off':'Turn camera on';
+ $('camera').disabled=!!current?.cameraPending;
  show('end',!!current);show('mute',!!current?.stream);
  show('participants',!!current);
  if(current){
@@ -57,6 +63,7 @@ function stop(r,message){
  current=null;clearTimeout(r.timeout);clearTimeout(r.retry);
  if(r.ws?.readyState===1)try{r.ws.send('end');}catch{}
  try{r.ws?.close();}catch{}
+ r.video?.close();r.camera?.stop();$('localVideo').srcObject=null;$('remoteVideo').srcObject=null;$('videoStatus').textContent='';
  r.stream?.getTracks().forEach(t=>t.stop());
  if(r.ctx)void r.ctx.close().catch(()=>{});
  show('play',false);$('invite').value='';
@@ -70,9 +77,11 @@ function play(r,buf){
  if(!r.playAt||r.playAt<t||r.playAt-t>0.30)r.playAt=t+0.065;
  const n=r.ctx.createBufferSource();n.buffer=b;n.connect(r.ctx.destination);n.start(r.playAt);r.playAt+=b.duration;
 }
-async function prepareMic(r){
- const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1},video:false});
+async function prepareMic(r,permission){
+ const stream=await (permission??navigator.mediaDevices.getUserMedia(mediaConstraints('audio')));
  if(current!==r){stream.getTracks().forEach(t=>t.stop());return false;}
+ const cam=stream.getVideoTracks()[0];
+ if(cam){stream.removeTrack(cam);setPreview(r,cam);}
  r.stream?.getTracks().forEach(t=>t.stop());
  r.mic?.disconnect();
  r.stream=stream;r.micLost=false;setMicMuted(stream,!!r.muted);controls();
@@ -87,15 +96,57 @@ async function prepareMic(r){
   if(current!==r)return false;
   r.tap=new AudioWorkletNode(r.ctx,'voice-capture',{numberOfOutputs:1});
   const silent=r.ctx.createGain();silent.gain.value=0;r.tap.connect(silent);silent.connect(r.ctx.destination);
-  let tx=Promise.resolve(),queued=0;
+  let queued=0;
   r.tap.port.onmessage=({data})=>{
    const socket=r.ws;
    if(current!==r||!r.ready||r.muted||r.micLost||socket?.readyState!==1||socket.bufferedAmount>4096||queued>=5)return;
    queued++;
-   tx=tx.then(()=>r.cipher.encrypt(data)).then(packet=>{if(socket===r.ws&&socket.readyState===1&&current===r&&r.ready&&!r.muted&&!r.micLost)socket.send(packet);}).catch(()=>{}).finally(()=>{queued--;});
+   void sendFrame(r,socket,data,()=>!r.muted&&!r.micLost).catch(()=>{}).finally(()=>{queued--;});
   };
  }
  r.mic=r.ctx.createMediaStreamSource(stream);r.mic.connect(r.tap);return true;
+}
+function setPreview(r,track){
+ r.camera=track;
+ $('localVideo').srcObject=track?new MediaStream([track]):null;
+ if(track)track.addEventListener('ended',()=>{
+  if(current===r&&r.camera===track){
+   setPreview(r,null);
+   $('videoStatus').textContent='Camera stopped. Tap Turn camera on to resume.';
+  }
+ },{once:true});
+ controls();
+}
+function sendFrame(r,socket,data,allowed=()=>true){
+ const active=()=>current===r&&socket===r.ws&&socket.readyState===1&&r.ready&&allowed();
+ const result=(r.tx??Promise.resolve()).then(async()=>{
+  if(!active())return;
+  const packet=await r.cipher.encrypt(data);
+  if(active())socket.send(packet);
+ });
+ r.tx=result.catch(()=>{});
+ return result;
+}
+function setupVideo(r){
+ r.readSignal=createSignalReceiver();
+ if(typeof RTCPeerConnection!=='function'){
+  $('videoStatus').textContent='This browser cannot send video. Audio still works.';
+  return;
+ }
+ r.video=createVideoSession({
+  role:r.role,track:r.camera,
+  send:async message=>{
+   const ws=r.ws;
+   for(const frame of encodeSignal(message)){
+    if(!ws||ws!==r.ws||!r.ready)return;
+    await sendFrame(r,ws,frame);
+    await new Promise(resolve=>setTimeout(resolve,45));
+   }
+  },
+  onRemote:stream=>{if(current===r)$('remoteVideo').srcObject=stream;},
+  onStatus:status=>{if(current===r)$('videoStatus').textContent=status;}
+ });
+ $('videoStatus').textContent='Waiting to connect video…';
 }
 function rejoin(r){
  if(current!==r||document.hidden||navigator.onLine===false)return;
@@ -124,19 +175,25 @@ function connect(r){
   if(data==='created'&&host){
    clearTimeout(r.timeout);r.admitted=true;
    const url=new URL('/',location.origin);
-   url.hash=new URLSearchParams({room:r.room,key:r.key,invite:r.invite,...(r.resumable?{v:'2'}:{})}).toString();
+   url.hash=new URLSearchParams({room:r.room,key:r.key,invite:r.invite,...(r.resumable?{v:'2'}:{}),...(r.mode==='video'?{mode:'video'}:{})}).toString();
    r.url=url.href;$('invite').value=r.url;
    say('Waiting for your guest','Share the invite link or have them scan the QR code.','busy');controls();
   }else if(data==='ready'){
    clearTimeout(r.timeout);r.admitted=r.ready=true;r.url=null;$('invite').value='';
    if(!host&&!consumed){consumed=true;history.replaceState(null,'',location.pathname);}
    say('Connected','Both participants are in the room.','success');controls();syncSound(r);
+   void r.video?.start();
   }else if(data==='ended'){
    stop(r,{title:'Call ended',hint:'The private invite is no longer active.',tone:'idle'});
   }else if(data==='unavailable'){
    stop(r,explainCallIssue('invite'));
   }else if(data instanceof ArrayBuffer&&r.ready){
-   running=running.then(()=>r.cipher.decrypt(data)).then(clear=>play(r,clear)).catch(()=>{});
+   running=running.then(()=>r.cipher.decrypt(data)).then(clear=>{
+    if(!isCurrent())return;
+    const message=r.readSignal?.(new Uint8Array(clear));
+    if(message===undefined)play(r,clear);
+    else if(message&&r.video)r.videoRx=(r.videoRx??Promise.resolve()).then(()=>r.video.receive(message)).catch(()=>{});
+   }).catch(()=>{});
   }
  };
  socket.onclose=({code})=>{
@@ -153,24 +210,61 @@ function connect(r){
  };
  socket.onerror=()=>{if(isCurrent()&&!r.admitted&&!online)stop(r,explainCallIssue(navigator.onLine===false?'offline':'relay'));};
 }
-async function start(role){
+async function start(role,mode='audio',withoutCamera=false){
  if(current)return;
  if(navigator.onLine===false){say(explainCallIssue('offline'));return;}
  const host=role==='host';
- const r={role,room:host?crypto.randomUUID():args.get('room'),key:host?randomToken():args.get('key'),invite:host?randomToken():args.get('invite'),
+ const r={role,mode,room:host?crypto.randomUUID():args.get('room'),key:host?randomToken():args.get('key'),invite:host?randomToken():args.get('invite'),
   resumable:host||args.get('v')==='2',ticket:randomToken(),expiresAt:Date.now()+30*60*1000};
  r.profiles=profilesForRoom(r.room);
- current=r;controls();say('Allow microphone access','Choose Allow in your browser’s prompt.','busy');
+ cameraRejected=false;current=r;controls();
+ const video=mode==='video'&&!withoutCamera;
+ say(video?'Allow camera and microphone':'Allow microphone access','Choose Allow in your browser’s prompt.','busy');
  try{
   if(!navigator.mediaDevices?.getUserMedia||!window.AudioContext||!window.AudioWorkletNode){stop(r,explainCallIssue('unsupported'));return;}
   r.ctx=new AudioContext();
-  await r.ctx.resume();
+  const permission=navigator.mediaDevices.getUserMedia(mediaConstraints(video?'video':'audio'));
+  // Attach a rejection handler immediately; speaker initialization can also be asynchronous.
+  void permission.catch(()=>{});
+  const resume=r.ctx.resume();
   r.ctx.addEventListener('statechange',()=>{if(current===r&&r.ready&&!document.hidden)syncSound(r);});
+  const mic=await prepareMic(r,permission);
+  await resume;
+  if(!mic||current!==r)return;
   r.cipher=await audioCipher(r.key,r.room,r.role);
-  if(await prepareMic(r)&&current===r)connect(r);
- }catch(e){stop(r,explainCallIssue(e.name));}
+  if(current!==r)return;
+  if(mode==='video')setupVideo(r);
+  connect(r);
+ }catch(e){
+  if(video&&['NotAllowedError','NotFoundError','NotReadableError','OverconstrainedError'].includes(e.name)){
+   cameraRejected=!host;
+   stop(r,{title:'Camera or microphone unavailable',hint:host?'Check your browser permissions and try Video Call again, or choose Audio Call.':'Check your browser permissions, or join with audio only.',tone:'error'});
+  }else stop(r,explainCallIssue(e.name));
+ }
 }
-$('start').onclick=()=>void start('host');$('join').onclick=()=>void start('guest');
+$('start').onclick=()=>void start('host');
+$('startVideo').onclick=()=>void start('host','video');
+$('join').onclick=()=>void start('guest',inviteMode);
+$('audioOnly').onclick=()=>void start('guest',inviteMode,true);
+$('camera').onclick=async()=>{
+ const r=current;if(!r?.video||r.cameraPending)return;
+ r.cameraPending=true;controls();
+ try{
+  if(r.camera){
+   const track=r.camera;track.stop();setPreview(r,null);await r.video.setTrack(null);
+   if(current===r)$('videoStatus').textContent='Your camera is off.';
+  }else{
+   const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:cameraConstraints});
+   const track=stream.getVideoTracks()[0];
+   if(current!==r){track.stop();return;}
+   try{await r.video.setTrack(track);}
+   catch(e){track.stop();throw e;}
+   if(current!==r){track.stop();return;}
+   setPreview(r,track);$('videoStatus').textContent='Your camera is on.';
+  }
+ }catch{if(current===r)$('videoStatus').textContent='Camera unavailable. Check permission and try again.';}
+ finally{if(current===r){r.cameraPending=false;controls();}}
+};
 $('end').onclick=()=>{if(current)stop(current,'Call ended.');};
 $('mute').onclick=()=>{
  const r=current;if(!r?.stream)return;r.muted=setMicMuted(r.stream,!r.muted);controls();
@@ -200,6 +294,12 @@ window.addEventListener('offline',()=>{const r=current;if(r?.admitted&&r.resumab
 window.addEventListener('pagehide',e=>{
  if(e.persisted&&current?.resumable)current.ws?.close();
 });
-if(incoming){document.body.dataset.mode='guest';$('heading').textContent='Join a voice call';$('intro').textContent='You’ve received a private one-to-one invitation.';say('You’re invited','Tap Join call and allow microphone access.');}
+if(incoming){
+ document.body.dataset.mode='guest';const video=inviteMode==='video';
+ $('heading').textContent=video?'Join a video call':'Join an audio call';
+ $('join').textContent=video?'Join video call':'Join audio call';
+ $('intro').textContent='You’ve received a private one-to-one invitation.';
+ say('You’re invited',video?'Join and allow camera and microphone access.':'Join and allow microphone access.');
+}
 else if(location.hash)say(explainCallIssue('invalid'));
 controls();
