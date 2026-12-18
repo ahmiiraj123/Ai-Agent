@@ -15,12 +15,16 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port;
 let browser;const rooms=new Map();
 try{
- browser=await chromium.launch({executablePath:await sparticuz.executablePath(),args:[...sparticuz.args.filter(x=>x!=='--single-process'&&!x.startsWith('--disable-features=')),'--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--disable-features=WebRtcHideLocalIpsWithMdns','--allow-loopback-in-peer-connection']});
+ browser=await chromium.launch({executablePath:process.env.CHROME_BIN||await sparticuz.executablePath(),args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--disable-features=WebRtcHideLocalIpsWithMdns','--allow-loopback-in-peer-connection','--force-webrtc-ip-handling-policy=default']});
  async function page(){
   const ctx=await browser.newContext({permissions:['camera','microphone']});
   await ctx.addInitScript(()=>{
    const capture=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-   window.captureRequests=[];
+   window.captureRequests=[];window.testPeers=[];
+   const Native=window.RTCPeerConnection;
+   window.RTCPeerConnection=class extends Native {
+    constructor(config){super(config);testPeers.push(this);}
+   };
    navigator.mediaDevices.getUserMedia=settings=>{captureRequests.push(settings);return capture(settings);};
   });
   await ctx.routeWebSocket(/voiceresume\./,ws=>{
@@ -51,7 +55,19 @@ try{
  await guest.getByRole('button',{name:'Join video call',exact:true}).click();
  assert.ok(await guest.evaluate(()=>captureRequests[0].video));
  for(const p of [host,guest]){
-  await p.waitForFunction(()=>document.querySelector('#remoteVideo').videoWidth>0,{},{timeout:26000});
+  try{await p.waitForFunction(()=>document.querySelector('#remoteVideo').videoWidth>0,{},{timeout:24000});}
+  catch(e){
+   for(const view of [host,guest])console.error(await view.evaluate(()=>({
+    status:document.querySelector('#videoStatus').textContent,
+    peers:testPeers.map(pc=>({
+     state:pc.connectionState,ice:pc.iceConnectionState,gathering:pc.iceGatheringState,
+     signaling:pc.signalingState,
+     local:pc.localDescription?.sdp.match(/^a=candidate:/gm)?.length??0,
+     remote:pc.remoteDescription?.sdp.match(/^a=candidate:/gm)?.length??0
+    }))
+   })));
+   throw e;
+  }
  }
  const localTrack=await host.evaluateHandle(()=>document.querySelector('#localVideo').srcObject.getVideoTracks()[0]);
  await host.getByRole('button',{name:'Turn camera off'}).click();
