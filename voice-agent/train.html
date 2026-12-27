@@ -1,30 +1,64 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#091426"><title>Train your agent · Softqira</title>
 <style>
-:root{color-scheme:dark;--bg:#091426;--panel:#13223b;--line:#32475f;--txt:#f1f7ff;--muted:#acc1d8;--accent:#55e0e7}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#18395c,transparent 65%),var(--bg);color:var(--txt);font:16px/1.5 system-ui,-apple-system,sans-serif;min-height:100dvh}main{max-width:780px;margin:auto;padding:25px 18px 70px}header{display:flex;justify-content:space-between;align-items:center;gap:12px}a{color:var(--accent);font-weight:700;text-decoration:none}a:hover{text-decoration:underline}.brand{font-size:12px;letter-spacing:.15em;font-weight:800;color:var(--accent)}h1{font-size:clamp(34px,7vw,50px);line-height:1.1;letter-spacing:-.045em;margin:28px 0 10px}h2{font-size:19px;line-height:1.3;margin:0 0 16px}p{color:var(--muted);margin:8px 0 16px}.card{border:1px solid var(--line);border-radius:23px;padding:22px;background:#15263dee;margin-top:20px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}.field{display:grid;gap:6px;margin:0 0 16px}.field label{font-weight:650;font-size:14px}.field input,.field textarea,.field select{width:100%;padding:13px 12px;border:1px solid #486078;border-radius:12px;background:#0a1930;color:white;font:inherit}.field textarea{min-height:85px;resize:vertical}button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:11px 16px;background:linear-gradient(135deg,var(--accent),#9d82ff);color:#0a1930;cursor:pointer}button.secondary{background:#263b57;color:var(--txt)}button.danger{background:#40283d;color:#ffd6e4}button:disabled{opacity:.5;cursor:wait}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}.notice{white-space:pre-wrap;font-size:14px;padding:12px;background:#153b40;color:#b9faff;border-radius:12px;margin:16px 0}.notice.error{background:#52283c;color:#ffe2ed}.hidden{display:none!important}.fact{display:flex;gap:8px;align-items:start;margin:10px 0}.fact textarea{flex:1;min-width:0;font:inherit;padding:10px;background:#0a1930;color:white;border:1px solid #486078;border-radius:10px;resize:vertical;min-height:66px}.small{font-size:13px}.grid{display:grid;gap:12px}@media(min-width:600px){.grid{grid-template-columns:1fr 1fr}}.savebar{position:sticky;bottom:0;background:#13223bf5;padding:15px;border:1px solid var(--line);border-radius:18px;display:flex;align-items:center;gap:14px;justify-content:space-between;backdrop-filter:blur(12px)}.savebar button{flex-shrink:0}.savebar p{margin:0;font-size:13px}
-</style></head><body><main><header><span class="brand">SOFTQIRA / VOICE LAB</span><a href="./">← Voice agent</a></header>
-<h1>Train your agent.</h1><p>Give your AI a name, teach it facts, and choose how it speaks. Your private profile follows you on any device after signing in.</p>
+:root{color-scheme:dark;--bg:#091426;--line:#32475f;--txt:#f1f7ff;--muted:#acc1d8;--accent:#55e0e7}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#18395c,transparent 65%),var(--bg);color:var(--txt);font:16px/1.5 system-ui,-apple-system,sans-serif;min-height:100dvh}
+main{max-width:860px;margin:auto;padding:25px 18px 70px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+a{color:var(--accent);font-weight:700;text-decoration:none}
+.brand{font-size:12px;letter-spacing:.15em;font-weight:800;color:var(--accent)}
+h1{font-size:clamp(34px,7vw,50px);line-height:1.1;margin:28px 0 10px}
+p{color:var(--muted);margin:8px 0 16px}.small{font-size:13px}
+.card{border:1px solid var(--line);border-radius:23px;padding:22px;background:#15263dee;margin-top:20px}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:11px 16px;background:linear-gradient(135deg,var(--accent),#9d82ff);color:#0a1930;cursor:pointer}
+button.secondary{background:#263b57;color:var(--txt)}button.danger{background:#40283d;color:#ffd6e4;padding:9px 12px}
+.notice{white-space:pre-wrap;font-size:14px;padding:12px;background:#153b40;color:#b9faff;border-radius:12px;margin:16px 0}
+.notice.error{background:#52283c;color:#ffe2ed}.hidden{display:none!important}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px}
+table{width:100%;border-collapse:collapse;min-width:560px}
+th{text-align:left;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#89c9de;padding:12px;background:#0b1c33}
+td{padding:8px;border-top:1px solid var(--line);vertical-align:top}
+td.num{color:var(--muted);width:36px;text-align:center;padding-top:16px}td.act{width:96px}
+textarea{width:100%;font:inherit;padding:10px;background:#0a1930;color:white;border:1px solid #486078;border-radius:10px;resize:vertical;min-height:52px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:16px}
+.savebar{position:sticky;bottom:0;background:#13223bf5;padding:15px;border:1px solid var(--line);border-radius:18px;display:flex;align-items:center;gap:14px;justify-content:space-between;margin-top:20px}
+.savebar p{margin:0;font-size:13px}:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+</style></head><body><main>
+<header><span class="brand">SOFTQIRA / VOICE LAB</span><a href="./">← Voice agent</a></header>
+<h1>Train your agent.</h1>
+<p>Data table mein likho. Agent jawab dene se <b>pehle ye table dekhe ga</b> — sawal kisi row se match kare to wahi jawab de ga, warna aam jawab.</p>
 <div class="notice hidden" id="notice" role="status" aria-live="polite"></div>
-<section id="authCard" class="card"><h2>Memory profile</h2><p class="small">Create a profile or sign in to protect your settings. Guests can talk to the default agent but cannot change someone else's training.</p>
-<form id="authForm"><div class="grid"><div class="field"><label for="username">Username</label><input id="username" autocomplete="username" required minlength="3" maxlength="32" pattern="[a-zA-Z0-9_\-]{3,32}" placeholder="yourname"></div><div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required placeholder="At least 10 characters"></div></div><div class="row"><button id="login" type="submit">Sign in</button><button class="secondary" id="register" type="submit">Create profile</button></div></form></section>
-<section id="accountCard" class="card hidden"><div class="row"><div><h2 style="margin:0">Your memory profile</h2><p id="account" style="margin:4px 0 0"></p></div><button id="logout" class="secondary" type="button">Sign out</button></div></section>
-<form id="training" class="hidden">
-<section class="card"><h2>Identity and personality</h2><div class="field"><label for="name">Agent name</label><input id="name" required maxlength="60"></div><div class="field"><label for="personality">Personality</label><textarea id="personality" maxlength="800" rows="3" placeholder="Friendly, direct, calm…"></textarea></div><div class="field"><label for="instructions">Instructions / system prompt</label><textarea id="instructions" maxlength="2000" rows="5" placeholder="How should the agent help?"></textarea></div><p class="small">The agent always identifies itself as a Softqira voice agent and replies in the language you use.</p></section>
-<section class="card"><div class="row"><h2 style="margin:0">Knowledge & facts</h2><button id="addFact" type="button" class="secondary">+ Add fact</button></div><p class="small">Add useful things your agent should remember. Up to 30 entries, 500 characters each. Avoid passwords or sensitive information.</p><div id="facts"></div></section>
-<section class="card"><h2>Server voices</h2><div class="grid"><div class="field"><label for="urduVoice">Urdu voice</label><select id="urduVoice"><option value="ur-PK-AsadNeural">Asad · Urdu (male)</option><option value="ur-PK-UzmaNeural">Uzma · Urdu (female)</option></select></div><div class="field"><label for="englishVoice">English voice</label><select id="englishVoice"><option value="en-GB-RyanNeural">Ryan · British English (male)</option><option value="en-GB-SoniaNeural">Sonia · British English (female)</option></select></div></div><p class="small">The selected voice is used on the next reply. If the neural service is temporarily unavailable, the agent may use a server-side fallback.</p></section>
-<div class="savebar"><p>Changes apply on the next agent turn.</p><button type="submit" id="save">Save training</button></div>
-</form></main><script src="profile.js"></script><script>
-(()=>{
-'use strict';const $=id=>document.getElementById(id),profile=BolProfile;
+<section class="card">
+<div class="tablewrap"><table aria-label="Training table">
+<thead><tr><th>#</th><th>Sawal / Topic</th><th>Jawab / Detail</th><th></th></tr></thead>
+<tbody id="rows"></tbody></table></div>
+<div class="row"><button id="addRow" type="button" class="secondary">+ Add row</button>
+<p class="small" style="margin:0">Pehli rows: Agent name, Personality. Max 50 rows.</p></div>
+</section>
+<div class="savebar"><p>Save karte hi agent isi table se jawab de ga.</p><button id="save" type="button">Save table</button></div>
+<p class="small">Table is device ke browser mein save hota hai aur har request ke sath agent ko bheja jata hai. Passwords ya sensitive data mat likho.</p>
+</main>
+<script src="table.js"></script>
+<script>
+(()=>{'use strict';const $=id=>document.getElementById(id);
 function notice(t,error=false){$('notice').textContent=t;$('notice').classList.toggle('hidden',!t);$('notice').classList.toggle('error',error)}
-function view(signed){$('authCard').classList.toggle('hidden',signed);$('accountCard').classList.toggle('hidden',!signed);$('training').classList.toggle('hidden',!signed)}
-function fact(t=''){if($('facts').children.length>=30){notice('Maximum 30 facts.',true);return}const row=document.createElement('div');row.className='fact';const input=document.createElement('textarea');input.maxLength=500;input.value=t;input.placeholder='Enter a fact…';input.setAttribute('aria-label','Knowledge fact');const del=document.createElement('button');del.type='button';del.className='danger';del.textContent='Remove';del.onclick=()=>row.remove();row.append(input,del);$('facts').append(row)}
-function fill(s){for(const k of ['name','personality','instructions','urduVoice','englishVoice'])$(k).value=s[k]||'';$('facts').replaceChildren();for(const v of s.facts||[])fact(v)}
-async function load(){if(!profile.session){view(false);return}try{const d=await profile.request('settings');if(!d.username){view(false);return}$('account').textContent=d.username;fill(d.settings);view(true)}catch(e){view(false);notice(e.message,true)}}
-$('authForm').onsubmit=async e=>{e.preventDefault();notice('');$('login').disabled=$('register').disabled=true;try{await profile.auth($('username').value,$('password').value,e.submitter?.id==='register');$('password').value='';await load();notice('Signed in. Your settings are loaded.')}catch(e){notice(e.message,true)}finally{$('login').disabled=$('register').disabled=false}};
-$('logout').onclick=async()=>{try{await profile.logout();notice('Signed out.')}catch(e){notice(e.message,true)}view(false)};
-$('addFact').onclick=()=>fact();
-$('training').onsubmit=async e=>{e.preventDefault();$('save').disabled=true;notice('Saving…');try{const s={};for(const k of ['name','personality','instructions','urduVoice','englishVoice'])s[k]=$(k).value.trim();s.facts=[...$('facts').querySelectorAll('textarea')].map(x=>x.value.trim()).filter(Boolean);const d=await profile.request('settings',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(s)});fill(d.settings);notice('Training saved to Neon. Your agent will use it immediately.');window.scrollTo({top:0,behavior:'smooth'})}catch(e){notice(e.message,true)}finally{$('save').disabled=false}};
-window.addEventListener('bol-profile-change',()=>{if(!profile.session)view(false)});load();
+function renumber(){[...$('rows').children].forEach((tr,i)=>tr.querySelector('.num').textContent=i+1)}
+function addRow(topic='',answer=''){
+  if($('rows').children.length>=50){notice('Maximum 50 rows.',true);return}
+  const tr=document.createElement('tr');
+  tr.innerHTML='<td class="num"></td><td><textarea class="topic" maxlength="200" placeholder="Sawal / Topic"></textarea></td><td><textarea class="answer" maxlength="1000" placeholder="Jawab / Detail"></textarea></td><td class="act"><button type="button" class="danger">Delete</button></td>';
+  tr.querySelector('.topic').value=topic;tr.querySelector('.answer').value=answer;
+  tr.querySelector('.danger').onclick=()=>{tr.remove();renumber()};
+  $('rows').append(tr);renumber();
+}
+BolTable.load().forEach(r=>addRow(r.topic,r.answer));
+$('addRow').onclick=()=>addRow();
+$('save').onclick=()=>{
+  const rows=[...$('rows').children].map(tr=>({topic:tr.querySelector('.topic').value,answer:tr.querySelector('.answer').value}));
+  const saved=BolTable.save(rows);
+  $('rows').replaceChildren();saved.forEach(r=>addRow(r.topic,r.answer));
+  notice('Table save ho gaya ('+saved.length+' rows). Ab voice agent par sawal poochho, jawab table se aye ga.');
+  window.scrollTo({top:0,behavior:'smooth'});
+};
 })();
 </script></body></html>

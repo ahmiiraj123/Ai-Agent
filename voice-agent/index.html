@@ -12,7 +12,7 @@
 <section class="card exchange" aria-label="Conversation"><div class="box"><h2>You said</h2><p id="transcript">Your words appear here…</p></div><div class="box"><h2>AI reply</h2><p id="reply">The answer appears here…</p></div></section>
 <section class="card"><div class="top"><h2 style="font-size:16px;margin:0 0 14px">Conversation history</h2><button type="button" id="clearHistory" class="linkbtn">New conversation</button></div><div id="history" class="history"></div><p id="historyEmpty" class="hint">Your messages will appear here during this conversation.</p></section><p class="footer">Recorded turns are sent to Groq for transcription; replies are generated with server-side neural voices. Your signed-in training profile is stored in Neon. Headphones improve interruption detection.</p><audio id="voiceAudio" preload="auto" playsinline></audio>
 </main>
-<script src="profile.js"></script>
+<script src="profile.js"></script><script src="table.js"></script>
 <script>
 (()=>{
 'use strict';
@@ -28,6 +28,7 @@ function showAudioNotice(t=''){const el=$('audioNotice');el.textContent=t;el.cla
 function renderHistory(){const dest=$('history');dest.replaceChildren();$('historyEmpty').classList.toggle('hidden',history.length>0);for(const m of history){const row=document.createElement('div');row.className='turn '+m.role;const b=document.createElement('b');b.textContent=m.role==='user'?'You':$('agentName').textContent;const p=document.createElement('p');p.textContent=m.content;p.dir=scriptUrdu(m.content)?'rtl':'ltr';row.append(b,p);dest.append(row)}dest.scrollTop=dest.scrollHeight}
 async function refreshProfile(){try{const d=await BolProfile.request('settings');$('agentName').textContent=d.settings.name;$('profileStatus').textContent=d.username?'Signed in as '+d.username+' · persistent memory':'Guest · conversation memory only';$('profileLink').textContent=d.username?'Train agent':'Sign in / train agent'}catch(e){$('profileStatus').textContent=e.message}}
 window.addEventListener('bol-profile-change',refreshProfile);refreshProfile();
+try{const _t=BolTable.load(),_n=BolTable.value(_t,'Agent name');if(_n)$('agentName').textContent=_n}catch{}
 function setState(t,s=''){state.textContent=t;sub.textContent=s;state.dataset.phase=phase}
 function clearError(){error.classList.add('hidden');errtext.textContent=''}
 function showError(t){errtext.textContent=t;error.classList.remove('hidden')}
@@ -245,8 +246,8 @@ async function request(payload,s=null){
   try{
     const dest=new URL(API);
     const options={method:'POST',signal:controller.signal,headers:BolProfile.headers()};
-    if(payload.audio){const form=new FormData();const extension=payload.blob.type.includes('mp4')?'m4a':payload.blob.type.includes('ogg')?'ogg':'webm';form.append('audio',payload.blob,'recording.'+extension);form.append('language',payload.language);form.append('history',JSON.stringify(history.slice(-MAX_HISTORY)));options.body=form}
-    else{options.headers['Content-Type']='application/json';options.body=JSON.stringify({transcript:payload.text,language:payload.language,history:history.slice(-MAX_HISTORY)})}
+    if(payload.audio){const form=new FormData();const extension=payload.blob.type.includes('mp4')?'m4a':payload.blob.type.includes('ogg')?'ogg':'webm';form.append('audio',payload.blob,'recording.'+extension);form.append('language',payload.language);form.append('history',JSON.stringify([...BolTable.historyPair(BolTable.load()),...history.slice(-MAX_HISTORY)]));form.append('table',JSON.stringify(BolTable.load()));options.body=form}
+    else{options.headers['Content-Type']='application/json';options.body=JSON.stringify({transcript:payload.text,language:payload.language,table:BolTable.load(),history:[...BolTable.historyPair(BolTable.load()),...history.slice(-MAX_HISTORY)]})}
     const response=await fetch(dest,options);
     const data=await response.json().catch(()=>({}));
     if(!opCurrent(id,s))return;
