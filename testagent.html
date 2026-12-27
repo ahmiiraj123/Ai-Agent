@@ -1,447 +1,69 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="color-scheme" content="light dark" />
-<link rel="icon" href="data:," />
-<title>Agent Chat</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Agent</title>
 <style>
-  :root{
-    --bg:#d9e6dd; --panel:#ffffff; --panel-2:#f0f2f5; --chat:#e7dfd3;
-    --ink:#111b21; --muted:#667781; --line:#d7dee2;
-    --green:#008069; --green-dark:#006b58; --bubble-me:#d9fdd3; --bubble-agent:#ffffff;
-    --amber:#b7791f; --red:#c0392b; --shadow:0 18px 50px rgba(17,27,33,.18);
-    --radius:18px;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#0b141a; --panel:#111b21; --panel-2:#202c33; --chat:#0b141a;
-      --ink:#e9edef; --muted:#8696a0; --line:#2a3942;
-      --green:#00a884; --green-dark:#008069; --bubble-me:#005c4b; --bubble-agent:#202c33;
-      --amber:#e0a83c; --red:#f28b82; --shadow:0 18px 50px rgba(0,0,0,.5);
-    }
-  }
-  *{box-sizing:border-box}
-  html,body{height:100%}
-  body{
-    margin:0; background:var(--bg); color:var(--ink);
-    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
-    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
-  }
-  button,input,textarea{font:inherit;color:inherit}
-  button{cursor:pointer}
-  button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{
-    outline:3px solid color-mix(in srgb,var(--green) 55%,transparent); outline-offset:2px;
-  }
-  .wrap{max-width:780px;margin:0 auto;height:100dvh;display:flex;flex-direction:column}
-  @media (min-width:820px){
-    .wrap{height:min(100dvh - 40px,960px);margin-top:20px;border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
-  }
-
-  /* Chat header */
-  .head{
-    background:var(--panel-2);display:flex;align-items:center;gap:12px;
-    padding:10px 14px;border-bottom:1px solid var(--line);flex:none;
-  }
-  .avatar{
-    width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;
-    display:grid;place-items:center;flex:none;
-  }
-  .avatar svg{width:24px;height:24px}
-  .who{flex:1;min-width:0}
-  .who h1{font-size:17px;margin:0;font-weight:600}
-  .status{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;margin-top:1px}
-  .dot{width:9px;height:9px;border-radius:50%;background:#9aa7ad;flex:none}
-  .dot.ok{background:#25d366}.dot.err{background:var(--red)}
-  .dot.busy{background:var(--amber);animation:pulse 1s ease-in-out infinite}
-  @keyframes pulse{50%{opacity:.35}}
-  @media (prefers-reduced-motion:reduce){.dot.busy{animation:none}}
-  .icon-btn{
-    min-width:44px;min-height:44px;border:0;border-radius:50%;background:transparent;
-    display:grid;place-items:center;color:var(--muted);
-  }
-  .icon-btn:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
-  .icon-btn svg{width:21px;height:21px}
-
-  /* Connect panel */
-  .connect{background:var(--panel);border-bottom:1px solid var(--line);flex:none}
-  .connect summary{
-    list-style:none;display:flex;align-items:center;gap:10px;padding:12px 16px;
-    min-height:48px;cursor:pointer;font-weight:600;font-size:15px;
-  }
-  .connect summary::-webkit-details-marker{display:none}
-  .connect summary svg{width:19px;height:19px;color:var(--green);flex:none}
-  .connect summary .chev{margin-left:auto;color:var(--muted);transition:transform .2s}
-  .connect[open] summary .chev{transform:rotate(180deg)}
-  .pill{
-    font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;
-    background:var(--panel-2);color:var(--muted);border:1px solid var(--line);
-  }
-  .pill.ok{color:var(--green-dark);border-color:var(--green)}
-  .connect-body{padding:2px 16px 16px;display:grid;gap:12px}
-  .steps{margin:0;padding-left:20px;color:var(--muted);font-size:14px;line-height:1.55}
-  .steps b{color:var(--ink);font-weight:600}
-  label{font-size:13px;font-weight:600;display:block;margin-bottom:6px}
-  .field{display:flex;gap:8px}
-  .field input{
-    flex:1;min-width:0;min-height:46px;padding:10px 12px;border:1px solid var(--line);
-    border-radius:12px;background:var(--panel-2);font-size:14px;
-  }
-  .field input::placeholder{color:var(--muted)}
-  .btn{
-    min-height:46px;padding:10px 18px;border-radius:999px;border:1px solid var(--line);
-    background:var(--panel);font-weight:600;font-size:14px;display:inline-flex;
-    align-items:center;gap:8px;justify-content:center;
-  }
-  .btn svg{width:17px;height:17px}
-  .btn.primary{background:var(--green);border-color:var(--green);color:#fff}
-  .btn.primary:hover{background:var(--green-dark)}
-  .btn[disabled]{opacity:.55;cursor:wait}
-  .btn[aria-pressed="true"]{background:var(--bubble-me);border-color:var(--green);color:var(--green-dark)}
-  .row{display:flex;gap:8px;flex-wrap:wrap}
-  .hint{font-size:12.5px;color:var(--muted);margin:6px 0 0;line-height:1.45}
-  .result{
-    display:none;border-radius:12px;padding:11px 13px;font-size:14px;line-height:1.5;
-    background:var(--panel-2);border:1px solid var(--line);
-  }
-  .result.show{display:block}
-  .result.ok{border-color:var(--green)}
-  .result.err{border-color:var(--red)}
-
-  /* Messages */
-  .chat{
-    flex:1;overflow-y:auto;padding:18px 14px 10px;background:var(--chat);
-    background-image:radial-gradient(color-mix(in srgb,var(--ink) 6%,transparent) 1px,transparent 1px);
-    background-size:22px 22px;
-  }
-  .msg{max-width:min(82%,560px);margin:0 0 10px;padding:9px 12px 6px;border-radius:12px;
-    box-shadow:0 1px 1px rgba(11,20,26,.13);font-size:15px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
-  .msg.agent{background:var(--bubble-agent);border-top-left-radius:2px;margin-right:auto}
-  .msg.me{background:var(--bubble-me);border-top-right-radius:2px;margin-left:auto}
-  .msg .time{display:block;text-align:right;font-size:11px;color:var(--muted);margin-top:3px}
-  .msg pre{margin:8px 0 4px;padding:10px;border-radius:8px;background:var(--panel-2);
-    font-size:12px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
-  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 6px}
-  .chip{
-    min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid var(--green);
-    background:var(--panel);color:var(--green-dark);font-size:13.5px;font-weight:600;
-  }
-  .chip:hover{background:var(--bubble-me)}
-
-  /* Composer */
-  .composer{
-    flex:none;display:flex;gap:9px;align-items:flex-end;padding:10px 12px;
-    background:var(--panel-2);border-top:1px solid var(--line);
-    padding-bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-  }
-  .composer textarea{
-    flex:1;min-width:0;resize:none;border:0;border-radius:24px;background:var(--panel);
-    padding:12px 16px;font-size:15px;line-height:1.4;max-height:120px;min-height:48px;
-  }
-  .composer textarea::placeholder{color:var(--muted)}
-  .send{
-    width:48px;height:48px;border-radius:50%;border:0;background:var(--green);color:#fff;
-    display:grid;place-items:center;flex:none;
-  }
-  .send:hover{background:var(--green-dark)}
-  .send svg{width:21px;height:21px;margin-left:2px}
+  *{box-sizing:border-box;margin:0;font-family:system-ui,sans-serif}
+  body{background:#0b141a;color:#e9edef;height:100dvh;display:flex;flex-direction:column}
+  header{background:#1f2c34;padding:14px 16px;font-weight:600}
+  header small{display:block;color:#8696a0;font-weight:400}
+  #chat{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+  .msg{max-width:80%;padding:8px 12px;border-radius:10px;line-height:1.4}
+  .me{background:#005c4b;align-self:flex-end}
+  .agent{background:#1f2c34;align-self:flex-start}
+  form{display:flex;gap:8px;padding:12px;background:#1f2c34}
+  input{flex:1;padding:12px;border:none;border-radius:24px;background:#2a3942;color:#e9edef;font-size:16px}
+  button{padding:12px 20px;border:none;border-radius:24px;background:#00a884;color:#fff;font-weight:600}
+  #keybar{padding:10px 12px;background:#111b21;font-size:14px;color:#8696a0}
+  #keybar button{padding:6px 14px;font-size:14px}
+  #key{word-break:break-all;color:#e9edef}
 </style>
 </head>
 <body>
-<div class="wrap">
-
-  <header class="head">
-    <div class="avatar" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="14" r="1" fill="currentColor"/><circle cx="15" cy="14" r="1" fill="currentColor"/><path d="M9.5 17.5h5"/></svg>
-    </div>
-    <div class="who">
-      <h1>My Agent</h1>
-      <div class="status"><span class="dot" id="dot"></span><span id="statusText">Not connected yet</span></div>
-    </div>
-    <button class="icon-btn" id="downloadBtn" type="button" title="Download this page as an HTML file" aria-label="Download this page as an HTML file">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5"/><path d="M4 19h16"/></svg>
-    </button>
-    <button class="icon-btn" id="copyBtn" type="button" title="Copy the HTML code" aria-label="Copy the HTML code">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
-    </button>
-  </header>
-
-  <details class="connect" id="connectPanel" open>
-    <summary>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 5.9"/><path d="M14 10a5 5 0 0 0-7.1 0L4.5 12.4a5 5 0 0 0 7.1 7.1L13 18.1"/></svg>
-      Connect WhatsApp Agent API
-      <span class="pill" id="pill">Not connected</span>
-      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-    </summary>
-    <div class="connect-body">
-      <ol class="steps">
-        <li>Generate a <b>new API key</b> in your WhatsApp agent chat (the old one was shared, so revoke it).</li>
-        <li>Paste the new key below and tap <b>Test connection</b>.</li>
-        <li>Then share that key with Muse <b>only on the secure page, never in chat</b> — Muse will connect and reply as your agent.</li>
-      </ol>
-      <div>
-        <label for="apiUrl">API URL</label>
-        <div class="field">
-          <input id="apiUrl" type="url" value="https://api.whatsapp.com/agent/v1/updates" autocomplete="off" spellcheck="false" />
-        </div>
-      </div>
-      <div>
-        <label for="apiKey">API key</label>
-        <div class="field">
-          <input id="apiKey" type="password" placeholder="Paste your new API key" autocomplete="off" spellcheck="false" />
-          <button class="btn" id="showBtn" type="button" aria-pressed="false">Show</button>
-        </div>
-        <p class="hint">Your key stays in this tab only — it is not saved, and it is sent only to api.whatsapp.com.</p>
-      </div>
-      <div class="row">
-        <button class="btn primary" id="testBtn" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>
-          Test connection
-        </button>
-        <button class="btn" id="checkBtn" type="button">Check for messages</button>
-        <button class="btn" id="autoBtn" type="button" aria-pressed="false">Auto-check: off</button>
-        <button class="btn" id="clearBtn" type="button">Clear key</button>
-      </div>
-      <div class="result" id="result" role="status" aria-live="polite"></div>
-    </div>
-  </details>
-
-  <main class="chat" id="chat" aria-live="polite"></main>
-
-  <form class="composer" id="composer">
-    <textarea id="input" rows="1" placeholder="Message your agent" aria-label="Message your agent"></textarea>
-    <button class="send" type="submit" aria-label="Send message">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg>
-    </button>
-  </form>
+<header>My Agent<small>Ahmar (Muse) is the brain behind this agent</small></header>
+<div id="keybar">
+  <button id="gen">Generate API key</button>
+  <span id="key"></span>
 </div>
-
+<div id="chat"><div class="msg agent">Assalamualaikum Ahmar, message karo, main jawab dunga.</div></div>
+<form id="form">
+  <input id="input" placeholder="Message" autocomplete="off">
+  <button>Send</button>
+</form>
 <script>
-(function(){
-  "use strict";
-  var chat = document.getElementById("chat");
-  var input = document.getElementById("input");
-  var apiUrl = document.getElementById("apiUrl");
-  var apiKey = document.getElementById("apiKey");
-  var dot = document.getElementById("dot");
-  var statusText = document.getElementById("statusText");
-  var pill = document.getElementById("pill");
-  var result = document.getElementById("result");
-  var testBtn = document.getElementById("testBtn");
-  var checkBtn = document.getElementById("checkBtn");
-  var autoBtn = document.getElementById("autoBtn");
-  var connected = false;
-  var autoTimer = null;
-
-  function now(){
-    return new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+  const BACKEND = "https://br-dark-thunder-bghnig5l-bolvoice.compute.c-9.eu-central-1.aws.neon.tech/";
+  const chat = document.getElementById('chat');
+  const form = document.getElementById('form');
+  const input = document.getElementById('input');
+  const history = [];
+  function add(text, who){
+    const d=document.createElement('div');d.className='msg '+who;d.textContent=text;
+    chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;
   }
-  function addMessage(text, who, code){
-    var el = document.createElement("div");
-    el.className = "msg " + (who === "me" ? "me" : "agent");
-    el.appendChild(document.createTextNode(text));
-    if (code){
-      var pre = document.createElement("pre");
-      pre.textContent = code;
-      el.appendChild(pre);
-    }
-    var t = document.createElement("span");
-    t.className = "time";
-    t.textContent = now();
-    el.appendChild(t);
-    chat.appendChild(el);
-    chat.scrollTop = chat.scrollHeight;
-    return el;
-  }
-  function setStatus(state, text){
-    dot.className = "dot" + (state ? " " + state : "");
-    statusText.textContent = text;
-    pill.textContent = state === "ok" ? "Connected" : state === "busy" ? "Testing…" : state === "err" ? "Problem" : "Not connected";
-    pill.className = "pill" + (state === "ok" ? " ok" : "");
-  }
-  function showResult(text, kind){
-    result.textContent = text;
-    result.className = "result show" + (kind ? " " + kind : "");
-  }
-  function cleanKey(){
-    return apiKey.value.trim().replace(/^Bearer\s+/i, "");
-  }
-
-  function checkApi(silent){
-    var key = cleanKey();
-    var url;
-    try { url = new URL(apiUrl.value.trim()); } catch(e){ url = null; }
-    if (!url || url.protocol !== "https:" || url.hostname !== "api.whatsapp.com"){
-      setStatus("err", "Check the API URL");
-      showResult("For your safety, this page only sends your key to https://api.whatsapp.com — please fix the API URL.", "err");
-      return Promise.resolve(false);
-    }
-    if (!key){
-      setStatus("err", "API key needed");
-      showResult("Paste your new API key first, then tap Test connection.", "err");
-      apiKey.focus();
-      return Promise.resolve(false);
-    }
-    if (!silent) setStatus("busy", "Testing connection…");
-    testBtn.disabled = true; checkBtn.disabled = true;
-
-    var controller = ("AbortController" in window) ? new AbortController() : null;
-    var timer = controller ? setTimeout(function(){ controller.abort(); }, 15000) : null;
-
-    return fetch(url.toString(), {
-      method: "GET",
-      headers: { "Authorization": "Bearer " + key },
-      cache: "no-store",
-      signal: controller ? controller.signal : undefined
-    }).then(function(res){
-      if (timer) clearTimeout(timer);
-      if (res.status === 204){
-        connected = true;
-        setStatus("ok", "Connected — no new messages");
-        showResult("Connected. Your key works (204) and no new WhatsApp messages are waiting right now. Now share this key with Muse on the secure page so Muse can connect and reply.", "ok");
-        if (!silent) addMessage("Connected — your API key works. No new WhatsApp messages yet. As soon as Meta delivers one, it will show up when you check.", "agent");
-        return true;
-      }
-      if (res.ok){
-        return res.text().then(function(body){
-          connected = true;
-          setStatus("ok", "Connected — update received");
-          showResult("Connected. The API returned an update (HTTP " + res.status + ") — see it in the chat below.", "ok");
-          var pretty = body;
-          try { pretty = JSON.stringify(JSON.parse(body), null, 2); } catch(e){}
-          addMessage("New update received from your WhatsApp agent:", "agent", pretty.slice(0, 3000));
-          return true;
-        });
-      }
-      connected = false;
-      setStatus("err", "Key rejected (HTTP " + res.status + ")");
-      showResult(res.status === 401 || res.status === 403
-        ? "The API rejected this key (HTTP " + res.status + "). Generate a fresh key in WhatsApp and paste the new one."
-        : "The API replied HTTP " + res.status + ". Check the URL and key, then try again.", "err");
-      stopAuto();
-      return false;
-    }).catch(function(){
-      if (timer) clearTimeout(timer);
-      connected = false;
-      setStatus("err", "Browser could not reach the API");
-      showResult("This browser could not reach the API (network or browser security block). That does not prove your key is wrong — your earlier ReqBin test already returned 204. Share the new key with Muse on the secure page and Muse will test it from its side and connect.", "err");
-      stopAuto();
-      return false;
-    }).then(function(ok){
-      testBtn.disabled = false; checkBtn.disabled = false;
-      return ok;
-    });
-  }
-
-  function stopAuto(){
-    if (autoTimer){ clearInterval(autoTimer); autoTimer = null; }
-    autoBtn.setAttribute("aria-pressed", "false");
-    autoBtn.textContent = "Auto-check: off";
-  }
-
-  testBtn.addEventListener("click", function(){ checkApi(false); });
-  checkBtn.addEventListener("click", function(){ checkApi(false); });
-  autoBtn.addEventListener("click", function(){
-    if (autoTimer){ stopAuto(); return; }
-    checkApi(false).then(function(ok){
-      if (!ok) return;
-      autoBtn.setAttribute("aria-pressed", "true");
-      autoBtn.textContent = "Auto-check: on (30s)";
-      autoTimer = setInterval(function(){ checkApi(true); }, 30000);
-    });
+  document.getElementById('gen').addEventListener('click', ()=>{
+    const bytes=new Uint8Array(24);crypto.getRandomValues(bytes);
+    const key='agent_'+[...bytes].map(b=>b.toString(16).padStart(2,'0')).join('');
+    localStorage.setItem('agent_key',key);
+    document.getElementById('key').textContent=key;
   });
-  document.getElementById("clearBtn").addEventListener("click", function(){
-    apiKey.value = "";
-    connected = false;
-    stopAuto();
-    setStatus("", "Not connected yet");
-    showResult("Key cleared from this tab.", "");
-    apiKey.focus();
-  });
-  document.getElementById("showBtn").addEventListener("click", function(){
-    var show = apiKey.type === "password";
-    apiKey.type = show ? "text" : "password";
-    this.textContent = show ? "Hide" : "Show";
-    this.setAttribute("aria-pressed", show ? "true" : "false");
-  });
-
-  function pageHtml(){
-    var clone = document.documentElement.cloneNode(true);
-    var keyField = clone.querySelector("#apiKey");
-    if (keyField){ keyField.removeAttribute("value"); keyField.setAttribute("type", "password"); }
-    return "<!doctype html>\n" + clone.outerHTML;
-  }
-  document.getElementById("downloadBtn").addEventListener("click", function(){
-    var blob = new Blob([pageHtml()], {type: "text/html"});
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "agent-chat.html";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
-    addMessage("Downloaded agent-chat.html — that's the full simple HTML of this agent page. Your API key is not included in the file.", "agent");
-  });
-  document.getElementById("copyBtn").addEventListener("click", function(){
-    var html = pageHtml();
-    function done(){ addMessage("HTML copied. Paste it into any .html file to use this agent page anywhere. Your API key is not included.", "agent"); }
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(html).then(done, function(){ fallback(); });
-    } else fallback();
-    function fallback(){
-      var ta = document.createElement("textarea");
-      ta.value = html;
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand("copy"); done(); }
-      catch(e){ addMessage("Copy was blocked here — use the download button instead to get the HTML file.", "agent"); }
-      ta.remove();
-    }
-  });
-
-  // Starter message + quick actions
-  addMessage("Assalam-o-Alaikum Ahmar. This is your agent page.\n\nConnect your WhatsApp Agent API key above to test the link. Then share the new key with Muse on the secure page — Muse will connect to it and reply to your WhatsApp agent messages.", "agent");
-  var chips = document.createElement("div");
-  chips.className = "chips";
-  [["Test connection", function(){ checkApi(false); }],
-   ["Check for messages", function(){ checkApi(false); }],
-   ["How does this work?", function(){
-      addMessage("Simple: this page is the agent's face. Your API key is the door to your WhatsApp agent chat. Muse is the brain — once you share the new key securely, Muse reads messages from that chat through the API and replies as the agent.", "agent");
-   }]].forEach(function(pair){
-    var b = document.createElement("button");
-    b.type = "button"; b.className = "chip"; b.textContent = pair[0];
-    b.addEventListener("click", pair[1]);
-    chips.appendChild(b);
-  });
-  chat.appendChild(chips);
-
-  document.getElementById("composer").addEventListener("submit", function(e){
+  form.addEventListener('submit', async (e)=>{
     e.preventDefault();
-    var text = input.value.trim();
-    if (!text) return;
-    addMessage(text, "me");
-    input.value = "";
-    input.style.height = "auto";
-    if (connected){
-      addMessage("You're connected. Checking your WhatsApp agent for new messages…", "agent");
-      checkApi(true);
-    } else {
-      addMessage("Not connected yet. Paste your new API key in the panel above and tap Test connection — then share that key with Muse on the secure page, and Muse will connect and reply for real.", "agent");
-      document.getElementById("connectPanel").open = true;
-    }
+    const text=input.value.trim(); if(!text) return;
+    add(text,'me'); input.value='';
+    history.push({role:'user',content:text});
+    const wait=add('...','agent');
+    try{
+      const r=await fetch(BACKEND,{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({messages:history,table:[],agent_key:localStorage.getItem('agent_key')||''})});
+      const data=await r.json();
+      const reply=data.reply||data.text||data.message||'No reply';
+      wait.textContent=reply;
+      history.push({role:'assistant',content:reply});
+    }catch(err){ wait.textContent='Error: '+err.message; }
+    chat.scrollTop=chat.scrollHeight;
   });
-  input.addEventListener("keydown", function(e){
-    if (e.key === "Enter" && !e.shiftKey){
-      e.preventDefault();
-      document.getElementById("composer").requestSubmit();
-    }
-  });
-  input.addEventListener("input", function(){
-    input.style.height = "auto";
-    input.style.height = Math.min(input.scrollHeight, 120) + "px";
-  });
-})();
 </script>
 </body>
 </html>
