@@ -61,24 +61,56 @@ function cancelSpeech(){
   try{activeAudio?.pause()}catch{}
   try{window.speechSynthesis?.cancel()}catch{}
 }
+let sharedAudio=null;
 function warmSpeech(){
-  // Safari may require the first speech operation to occur inside a user gesture.
+  // Safari may require the first speech/audio operation inside a user gesture.
   try{
-    if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
-    const u=new SpeechSynthesisUtterance('Ready');u.volume=0;
-    speechSynthesis.speak(u);
+    if(!sharedAudio)sharedAudio=new Audio();
+    sharedAudio.muted=true;
+    sharedAudio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+    const pr=sharedAudio.play();if(pr)pr.catch(()=>{});
   }catch{}
+  try{
+    if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
+      speechSynthesis.getVoices();
+      const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);
+    }
+  }catch{}
+}
+function pickVoice(lang){
+  try{
+    const vs=speechSynthesis.getVoices()||[];
+    const want=lang==='ur-PK'?['ur-pk','ur']:['en-gb','en'];
+    for(const w of want){const v=vs.find(v=>(v.lang||'').toLowerCase().replace('_','-')===w);if(v)return v}
+    for(const w of want){const v=vs.find(v=>(v.lang||'').toLowerCase().startsWith(w));if(v)return v}
+    return vs.find(v=>v.default)||vs[0]||null;
+  }catch{return null}
+}
+function speakFallback(text,language,rate,done){
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){done(false);return}
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang=language==='ur-PK'?'ur-PK':'en-GB';
+    const v=pickVoice(language);if(v)u.voice=v;
+    u.rate=Number(rate)||1;
+    let called=false;const fin=ok=>{if(!called){called=true;done(ok)}};
+    u.onend=()=>fin(true);u.onerror=()=>fin(false);
+    speechSynthesis.speak(u);
+    // iOS sometimes never fires onend; do not hang the conversation.
+    setTimeout(()=>fin(true),Math.max(4000,text.length*220));
+  }catch{done(false)}
 }
 let activeAudio=null,bargeTimer=null;
 function stopBarge(){if(bargeTimer){clearInterval(bargeTimer);bargeTimer=null}}
 function startBarge(s,id){
   stopBarge();if(!s||!s.analyser)return;
-  enableMic(s);let loudMs=0,last=performance.now();
+  enableMic(s);let loudMs=0,last=performance.now();const startedAt=last;
   bargeTimer=setInterval(()=>{
     if(!opCurrent(id,s)){stopBarge();return}
     const t=performance.now(),delta=t-last;last=t;
     const rms=level(s);
-    if(rms>Math.max(.025,s.noise*7)){loudMs+=delta;if(loudMs>=320){stopBarge();cancelSpeech();}}else loudMs=0;
+    if(t-startedAt>900&&rms>Math.max(.07,s.noise*22)){loudMs+=delta;if(loudMs>=600){stopBarge();cancelSpeech();}}else loudMs=0;
   },50);
 }
 function ttsChunks(text){
@@ -90,18 +122,33 @@ function playReply(text,language,id,s,serverAudio){
   cancelSpeech();
   if(!opCurrent(id,s))return Promise.resolve('cancelled');
   const tl=profile.voice==='ur'?'ur':profile.voice==='en'?'en':language==='ur-PK'?'ur':'en';
-  const sources=serverAudio?['data:audio/mpeg;base64,'+serverAudio]:ttsChunks(text).map(c=>'https://translate.google.com/translate_tts?ie=UTF-8&tl='+tl+'&client=tw-ob&q='+encodeURIComponent(c));
+  let sources;
+  if(serverAudio){
+    try{
+      const bin=atob(serverAudio),bytes=new Uint8Array(bin.length);
+      for(let k=0;k<bin.length;k++)bytes[k]=bin.charCodeAt(k);
+      sources=[URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}))];
+    }catch{sources=[]}
+  }else{
+    sources=ttsChunks(text).map(c=>'https://translate.google.com/translate_tts?ie=UTF-8&tl='+tl+'&client=tw-ob&q='+encodeURIComponent(c));
+  }
   return new Promise(resolve=>{
-    let i=0,finished=false;
-    const playback={finish:result=>{if(finished)return;finished=true;stopBarge();try{activeAudio?.pause()}catch{}activeAudio=null;if(activeSpeech===playback)activeSpeech=null;resolve(result)}};
+    let i=0,finished=false,fellBack=false;
+    const playback={finish:result=>{if(finished)return;finished=true;stopBarge();try{activeAudio?.pause()}catch{}try{window.speechSynthesis?.cancel()}catch{}activeAudio=null;if(activeSpeech===playback)activeSpeech=null;resolve(result)}};
     activeSpeech=playback;
+    const fallback=()=>{
+      if(finished||fellBack)return;fellBack=true;
+      if(!opCurrent(id,s)){playback.finish('cancelled');return}
+      speakFallback(text,language,profile.rate,ok=>playback.finish(ok?'':'Voice playback failed; the reply is shown as text. Tap Replay reply.'));
+    };
     const next=()=>{
       if(finished)return;
       if(!opCurrent(id,s)){playback.finish('cancelled');return}
-      if(i>=sources.length){playback.finish('');return}
-      const a=new Audio(sources[i++]);a.playbackRate=Number(profile.rate)||1;activeAudio=a;
-      a.onended=next;a.onerror=()=>playback.finish('Urdu/English voice playback failed; the reply is shown as text.');
-      a.play().catch(()=>playback.finish('Voice playback was blocked; tap Replay reply.'));
+      if(i>=sources.length){if(i===0)fallback();else playback.finish('');return}
+      const a=sharedAudio||(sharedAudio=new Audio());
+      a.muted=false;a.src=sources[i++];a.playbackRate=Number(profile.rate)||1;activeAudio=a;
+      a.onended=next;a.onerror=fallback;
+      const pr=a.play();if(pr)pr.catch(fallback);
     };
     startBarge(s,id);
     next();
@@ -296,6 +343,7 @@ async function request(payload,s=null){
   }finally{clearTimeout(timeout);if(activeRequest===controller)activeRequest=null}
 }
 async function replayLast(){
+  warmSpeech();
   if(!lastReply||!(phase==='stopped'||phase==='listening'))return;
   const s=session,id=s?s.epoch:++epoch;
   if(s){discardClip(s);disableMic(s)}
@@ -312,7 +360,7 @@ $('retry').onclick=()=>{if(phase==='stopped'){if(lastRequest)request(lastRequest
 replay.onclick=replayLast;
 $('textForm').onsubmit=e=>{
   e.preventDefault();if(!(phase==='stopped'||phase==='listening'))return;
-  const t=typed.value.trim();if(!t)return;
+  const t=typed.value.trim();if(!t)return;warmSpeech();
   request({audio:false,text:t,language:lang.value},session);
 };
 // Avoid leaving a microphone recording in a hidden/background page.
