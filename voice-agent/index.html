@@ -2,135 +2,297 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#091426"><title>Bol AI · Urdu & English Voice Agent</title>
 <style>
 :root{color-scheme:dark;--bg:#091426;--panel:#13223b;--line:#2e405c;--txt:#f1f7ff;--muted:#a7bad1;--cyan:#55e0e7;--violet:#9d82ff}*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:radial-gradient(ellipse 70% 45% at 50% 5%,#18395c 0%,transparent 75%),var(--bg);color:var(--txt);font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:680px;margin:auto;padding:26px 18px 70px}.eyebrow{color:var(--cyan);font-weight:750;font-size:12px;letter-spacing:.16em;text-transform:uppercase}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:clamp(35px,8vw,58px);line-height:1.12;letter-spacing:-.06em;margin:25px 0 13px}h1 span{background:linear-gradient(100deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}p{color:var(--muted)}.tag{border:1px solid var(--line);border-radius:99px;padding:5px 11px;color:var(--muted);font-size:12px;white-space:nowrap}.card{background:#15263ddd;border:1px solid var(--line);border-radius:24px;padding:23px;margin-top:23px;box-shadow:0 16px 48px #03091425}.label{display:block;color:#c7d6e9;font-size:13px;font-weight:650;margin-bottom:9px}.keyrow{display:flex;gap:9px}.keyrow input{flex:1;min-width:0;border:1px solid #486078;border-radius:12px;padding:13px 12px;background:#0a1930;color:white;font:inherit;outline-offset:3px}button{cursor:pointer;font:inherit;font-weight:700;border:0}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}.smallbtn{border-radius:12px;color:#f3f7ff;background:#2c3f5a;padding:0 15px}.hint{font-size:12px;margin:11px 0 0}.voicearea{text-align:center;padding:30px 5px 17px}.mic{display:inline-grid;place-items:center;width:132px;height:132px;border-radius:50%;margin:3px auto 18px;background:linear-gradient(135deg,#59e2e5,#9d7dfa);color:#071a30;box-shadow:0 0 0 11px #50e5e710,0 0 58px #6fc4ff46;transition:transform .2s,box-shadow .2s}.mic:active{transform:scale(.96)}.mic:disabled{opacity:.5;cursor:wait}.mic.listening{animation:pulse 1.15s infinite alternate;background:linear-gradient(135deg,#fb6d9a,#bd76fb)}@keyframes pulse{to{box-shadow:0 0 0 22px #fb6d9a10,0 0 67px #fb6d9a8a;transform:scale(1.035)}}.mic svg{width:55px;height:55px}.state{font-weight:750;font-size:19px;min-height:29px}.sub{font-size:13px;margin-top:5px}.controls{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:15px}.controls select{background:#0b1c33;color:white;border:1px solid #475a70;border-radius:12px;padding:10px;font:inherit}.outline{border:1px solid #526681;border-radius:12px;padding:10px 16px;background:transparent;color:white}.outline:disabled{opacity:.45}.error{background:#572538;border:1px solid #b45a73;color:#ffe3e9;padding:14px;border-radius:14px;margin-top:19px;white-space:pre-wrap}.hidden{display:none!important}.retry{background:#fff;color:#5b1831;padding:8px 14px;border-radius:10px;margin-top:12px}.exchange{display:grid;gap:16px}.box{background:#0a1b32;border:1px solid #324b67;border-radius:17px;padding:18px;min-height:84px;overflow-wrap:anywhere}.box h2{font-size:12px;text-transform:uppercase;letter-spacing:.13em;color:#89c9de;margin:0 0 8px}.box p{color:#f5f8ff;font-size:18px;margin:0;white-space:pre-wrap}.ur{font-family:system-ui,"Noto Nastaliq Urdu","Noto Naskh Arabic",sans-serif;line-height:2;direction:rtl;text-align:right}.footer{font-size:12px;text-align:center;padding-top:20px;color:#8da2b9}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}@media(min-width:620px){.exchange{grid-template-columns:1fr 1fr}}@media(max-width:380px){.keyrow{flex-direction:column}.smallbtn{padding:12px}}
-</style></head>
+.sessionbtn{min-height:44px;padding:10px 23px;background:linear-gradient(135deg,#55e0e7,#9d82ff);color:#071a30}.sessionbtn:disabled{opacity:.45;cursor:default}.mic.active:not(.listening){box-shadow:0 0 0 11px #50e5e710,0 0 30px #6fc4ff30}.state[data-phase="listening"]{color:#55e0e7}.state[data-phase="speaking"]{color:#bbabff}.state[data-phase="thinking"]{color:#ffd28e}</style></head>
 <body><main>
-<div class="top"><div class="eyebrow">SOFTQIRA / VOICE LAB</div><div class="tag">Whisper audio</div></div>
+<div class="top"><div class="eyebrow">SOFTQIRA / VOICE LAB</div><div class="tag">Live conversation</div></div>
 <h1>Speak naturally.<br><span>اردو یا English.</span></h1>
-<p>Your bilingual AI voice companion. Tap the microphone, speak in Urdu or English, then tap it again to send your recording.</p>
+<p>Your bilingual AI voice companion. Tap Start once and speak naturally in Urdu or English. The agent listens, replies, and listens again automatically.</p>
 
-<section class="card"><div class="voicearea"><button type="button" class="mic" id="mic" aria-label="Start recording" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button><div class="state" id="state" role="status" aria-live="polite">Tap to record</div><p class="sub" id="sub">Your recording is transcribed securely by the voice service.</p><div class="controls"><label for="lang" class="label" style="margin:0">Language</label><select id="lang"><option value="auto">Auto (Urdu / English)</option><option value="ur-PK">Urdu — اردو</option><option value="en-GB">English</option></select><button class="outline" id="stop" disabled type="button">Stop &amp; send</button><button class="outline" id="replay" disabled type="button">Replay reply</button></div></div><form id="textForm" style="display:flex;gap:9px;margin-top:16px"><input id="typed" aria-label="Type a message" placeholder="Or type a message…" maxlength="1000" required style="min-width:0;flex:1;padding:12px;border:1px solid #486078;border-radius:12px;background:#0a1930;color:white;font:inherit"><button class="smallbtn" id="send" type="submit">Send</button></form><div class="error hidden" id="error" role="alert"><span id="errtext"></span><div><button type="button" id="retry" class="retry">Try again</button></div></div></section>
+<section class="card"><div class="voicearea"><button type="button" class="mic" id="mic" aria-label="Start conversation" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button><div class="state" id="state" role="status" aria-live="polite">Stopped</div><p class="sub" id="sub">Tap the microphone to start a hands-free conversation.</p><div class="controls"><button class="smallbtn sessionbtn" id="start" type="button">Start</button><button class="outline" id="stop" disabled type="button">Stop</button><label for="lang" class="label" style="margin:0">Language</label><select id="lang"><option value="auto">Auto (Urdu / English)</option><option value="ur-PK">Urdu — اردو</option><option value="en-GB">English</option></select><button class="outline" id="replay" disabled type="button">Replay reply</button></div></div><form id="textForm" style="display:flex;gap:9px;margin-top:16px"><input id="typed" aria-label="Type a message" placeholder="Or type a message…" maxlength="1000" required style="min-width:0;flex:1;padding:12px;border:1px solid #486078;border-radius:12px;background:#0a1930;color:white;font:inherit"><button class="smallbtn" id="send" type="submit">Send</button></form><div class="error hidden" id="error" role="alert"><span id="errtext"></span><div><button type="button" id="retry" class="retry">Try again</button></div></div></section>
 <section class="card exchange" aria-label="Conversation"><div class="box"><h2>You said</h2><p id="transcript">Your words appear here…</p></div><div class="box"><h2>AI reply</h2><p id="reply">The answer appears here…</p></div></section>
-<p class="footer">Audio is sent to Groq for transcription. A recording ends automatically after 30 seconds. Spoken replies depend on your device’s available voices.</p>
+<p class="footer">Audio is sent to Groq for transcription after you finish speaking. Each turn is limited to 30 seconds. Spoken replies use your device’s available voices.</p>
 </main>
 <script>
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const mic=$('mic'),state=$('state'),sub=$('sub'),error=$('error'),errtext=$('errtext'),lang=$('lang'),typed=$('typed'),send=$('send'),stop=$('stop'),replay=$('replay');
+const mic=$('mic'),startButton=$('start'),state=$('state'),sub=$('sub'),error=$('error'),errtext=$('errtext'),lang=$('lang'),typed=$('typed'),send=$('send'),stop=$('stop'),replay=$('replay');
 const API='https://br-dark-thunder-bghnig5l-bolvoice.compute.c-9.eu-central-1.aws.neon.tech/';
-const MAX_SECONDS=30,MAX_BYTES=4*1024*1024;
-const audioCapable=()=>window.isSecureContext&&!!navigator.mediaDevices?.getUserMedia&&typeof MediaRecorder!=='undefined';
-let phase='idle',session=null,lastReply='',lastLang='en-GB',lastRequest=null;
-function setState(t,s=''){state.textContent=t;sub.textContent=s}
+const MAX_TURN_MS=30000,IDLE_CLIP_MS=5000,SILENCE_MS=1250,MIN_VOICE_MS=240,MAX_BYTES=4*1024*1024,SAMPLE_MS=50,ECHO_SETTLE_MS=250;
+const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+const audioCapable=()=>window.isSecureContext&&!!navigator.mediaDevices?.getUserMedia&&typeof MediaRecorder!=='undefined'&&!!AudioContextClass;
+let phase='stopped',session=null,epoch=0,activeRequest=null,activeSpeech=null,lastReply='',lastLang='en-GB',lastRequest=null;
+function setState(t,s=''){state.textContent=t;sub.textContent=s;state.dataset.phase=phase}
 function clearError(){error.classList.add('hidden');errtext.textContent=''}
-function showError(t){errtext.textContent=t;error.classList.remove('hidden');setState('Something went wrong','You can try again or type a message.')}
-function setPhase(next){
+function showError(t){errtext.textContent=t;error.classList.remove('hidden')}
+function setPhase(next,detail=''){
   phase=next;
-  const recording=phase==='recording';
-  mic.disabled=!(phase==='idle'||recording);
-  mic.classList.toggle('listening',recording);
-  mic.setAttribute('aria-pressed',String(recording));
-  mic.setAttribute('aria-label',recording?'Stop recording and send':'Start recording');
-  send.disabled=phase!=='idle';typed.disabled=phase!=='idle';lang.disabled=phase!=='idle';
-  stop.disabled=!recording;replay.disabled=phase!=='idle'||!lastReply;
+  const live=!!session, listening=next==='listening', idle=next==='stopped';
+  mic.classList.toggle('listening',listening);
+  mic.classList.toggle('active',live);
+  mic.setAttribute('aria-pressed',String(live));
+  mic.setAttribute('aria-label',live?'Stop conversation':'Start conversation');
+  mic.disabled=!live&&!idle;
+  startButton.disabled=live||!idle;
+  stop.disabled=!live&&idle;
+  const canType=idle||listening;
+  send.disabled=!canType;typed.disabled=!canType;lang.disabled=!canType;
+  replay.disabled=!lastReply||!canType;
+  const labels={stopped:'Stopped',starting:'Starting…',listening:'Listening',finishing:'Thinking',thinking:'Thinking',speaking:'Speaking',resuming:'Listening soon…'};
+  setState(labels[next]||next,detail);
 }
 function scriptUrdu(t){return /[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufeff]/.test(t)}
-function putText(id,text,language){
-  const el=$(id);el.textContent=text;el.classList.toggle('ur',language==='ur-PK');el.dir=language==='ur-PK'?'rtl':'ltr';el.lang=language==='ur-PK'?'ur':'en';
+function putText(id,text,language){const el=$(id);el.textContent=text;el.classList.toggle('ur',language==='ur-PK');el.dir=language==='ur-PK'?'rtl':'ltr';el.lang=language==='ur-PK'?'ur':'en'}
+function current(s){return !!s&&session===s&&s.epoch===epoch}
+function opCurrent(id,s){return epoch===id&&(s?current(s):session===null)}
+function disableMic(s){s?.stream?.getAudioTracks().forEach(track=>{track.enabled=false})}
+function enableMic(s){s?.stream?.getAudioTracks().forEach(track=>{track.enabled=true})}
+function cancelSpeech(){
+  const previous=activeSpeech;
+  if(previous)previous.finish('cancelled');
+  try{window.speechSynthesis?.cancel()}catch{}
 }
-function stopSpeech(){try{window.speechSynthesis?.cancel()}catch{}}
-function speak(t,l){
-  stopSpeech();
-  if(!('speechSynthesis'in window)){sub.textContent='Your browser has no text-to-speech support.';return}
-  const u=new SpeechSynthesisUtterance(t);u.lang=l;u.rate=l==='ur-PK'?.92:1;
+function warmSpeech(){
+  // Safari may require the first speech operation to occur inside a user gesture.
+  try{
+    if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+    const u=new SpeechSynthesisUtterance('Ready');u.volume=0;
+    speechSynthesis.speak(u);
+  }catch{}
+}
+function playReply(text,language,id,s){
+  cancelSpeech();
+  if(!opCurrent(id,s))return Promise.resolve('cancelled');
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return Promise.resolve('Audio playback is unavailable; the reply is shown as text.');
   const voices=speechSynthesis.getVoices();
-  const voice=voices.find(v=>v.lang.toLowerCase()===l.toLowerCase())||voices.find(v=>v.lang.toLowerCase().startsWith(l.slice(0,2).toLowerCase()));
-  if(voice)u.voice=voice;
-  else if(l==='ur-PK'&&voices.length){sub.textContent='Urdu reply is ready. No Urdu voice is installed; read the reply or install an Urdu voice.';return}
-  u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled')sub.textContent='Speech playback failed. Try Replay reply or install an appropriate voice.'};
-  speechSynthesis.speak(u)
+  const voice=voices.find(v=>v.lang.toLowerCase()===language.toLowerCase())||voices.find(v=>v.lang.toLowerCase().startsWith(language.slice(0,2).toLowerCase()));
+  if(language==='ur-PK'&&!voice&&voices.length)return Promise.resolve('No Urdu speech voice is installed; the reply is shown as text.');
+  return new Promise(resolve=>{
+    const u=new SpeechSynthesisUtterance(text);u.lang=language;u.rate=language==='ur-PK'?.92:1;if(voice)u.voice=voice;
+    let finished=false,started=false,quietChecks=0,timer=null,startTimer=null,watchdog=null;
+    const playback={finish:result=>{
+      if(finished)return;
+      finished=true;clearTimeout(timer);clearTimeout(startTimer);clearInterval(watchdog);
+      if(activeSpeech===playback)activeSpeech=null;
+      u.onstart=u.onend=u.onerror=null;
+      resolve(result);
+    }};
+    activeSpeech=playback;
+    u.onstart=()=>{started=true;clearTimeout(startTimer)};
+    u.onend=()=>playback.finish('');
+    u.onerror=e=>playback.finish(e.error==='interrupted'||e.error==='canceled'?'cancelled':'Speech playback unavailable; the reply is shown as text.');
+    const abandon=message=>{playback.finish(message);try{speechSynthesis.cancel()}catch{}};
+    startTimer=setTimeout(()=>{if(!started&&!speechSynthesis.speaking)abandon('Speech playback did not start; the reply is shown as text.')},8000);
+    watchdog=setInterval(()=>{
+      if(!opCurrent(id,s)){abandon('cancelled');return}
+      if(speechSynthesis.speaking){started=true;quietChecks=0}
+      else if(started&&!speechSynthesis.pending){if(++quietChecks>=3)playback.finish('')}
+      else quietChecks=0;
+    },250);
+    timer=setTimeout(()=>abandon('Speech playback timed out; the reply is shown as text.'),Math.min(90000,Math.max(30000,text.length*200+10000)));
+    try{speechSynthesis.speak(u)}catch{playback.finish('Speech playback failed; the reply is shown as text.')}
+  });
 }
-async function request(payload){
-  clearError();stopSpeech();lastRequest=payload;lastReply='';setPhase('sending');
+function discardClip(s){
+  const clip=s?.clip;if(!clip)return;
+  s.clip=null;clip.discarded=true;clearInterval(clip.timer);clearTimeout(clip.stopTimer);
+  clip.recorder.ondataavailable=clip.recorder.onstop=clip.recorder.onerror=null;
+  try{if(clip.recorder.state!=='inactive')clip.recorder.stop()}catch{}
+  clip.chunks.length=0;
+}
+function cleanupSession(s){
+  if(!s)return;
+  clearTimeout(s.resumeTimer);discardClip(s);
+  try{s.source?.disconnect()}catch{}
+  try{s.analyser?.disconnect()}catch{}
+  s.stream?.getTracks().forEach(t=>{try{t.stop()}catch{}});
+  try{s.context?.close().catch(()=>{})}catch{}
+}
+function stopSession(detail='Tap Start to begin a new conversation.',clear=true){
+  ++epoch;
+  const previous=session;session=null;
+  if(activeRequest){activeRequest.abort();activeRequest=null}
+  cancelSpeech();cleanupSession(previous);lastRequest=null;
+  if(clear)clearError();
+  setPhase('stopped',detail);
+}
+function fatal(s,message){
+  if(!current(s))return;
+  stopSession('Start again or type a message.',false);showError(message);
+}
+function level(s){
+  if(typeof s.analyser.getFloatTimeDomainData==='function')s.analyser.getFloatTimeDomainData(s.samples);
+  else {s.analyser.getByteTimeDomainData(s.byteSamples);for(let i=0;i<s.samples.length;i++)s.samples[i]=(s.byteSamples[i]-128)/128}
+  let mean=0;for(const value of s.samples)mean+=value;mean/=s.samples.length;
+  let sum=0;for(const value of s.samples){const centered=value-mean;sum+=centered*centered}
+  return Math.sqrt(sum/s.samples.length);
+}
+function resumeListening(s,note=''){
+  if(!current(s))return;
+  clearTimeout(s.resumeTimer);disableMic(s);
+  setPhase('resuming',note||'Waiting for playback to finish.');
+  s.resumeTimer=setTimeout(()=>{
+    if(!current(s))return;
+    try{
+      enableMic(s);
+      beginClip(s,note);
+    }catch(e){fatal(s,'Could not resume microphone: '+(e.message||'unknown error'))}
+  },ECHO_SETTLE_MS);
+}
+function finishClip(s,clip,shouldSend){
+  if(!current(s)||s.clip!==clip||clip.finishing)return;
+  clip.finishing=true;clip.shouldSend=shouldSend;clearInterval(clip.timer);
+  if(shouldSend){setPhase('finishing','Preparing your recording…');disableMic(s)}
+  // Roll idle/brief recordings over without sending any audio.
+  clip.stopTimer=setTimeout(()=>fatal(s,'Recorder did not finish. Please start again.'),5000);
+  try{clip.recorder.stop()}catch(e){fatal(s,'Could not finish recording. Please start again.')}
+}
+function beginClip(s,note=''){
+  if(!current(s)||s.clip)return;
+  const candidates=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus','audio/webm'];
+  const format=typeof MediaRecorder.isTypeSupported==='function'?candidates.find(t=>MediaRecorder.isTypeSupported(t)):undefined;
+  const recorder=new MediaRecorder(s.stream,{...(format?{mimeType:format}:{}),audioBitsPerSecond:64000});
+  const now=performance.now();
+  const clip={recorder,format,chunks:[],size:0,timer:null,stopTimer:null,finishing:false,discarded:false,shouldSend:false,started:now,lastTick:now,lastVoice:0,voiceMs:0,burstMs:0,hasSpeech:false,language:lang.value};
+  s.clip=clip;
+  recorder.ondataavailable=e=>{
+    if(!current(s)||clip.discarded||!e.data.size)return;
+    clip.size+=e.data.size;
+    if(clip.size>MAX_BYTES){fatal(s,'Recording is too large. Please start again.');return}
+    clip.chunks.push(e.data);
+  };
+  recorder.onerror=()=>fatal(s,'Microphone recording failed. Please start again.');
+  recorder.onstop=()=>{
+    clearTimeout(clip.stopTimer);clearInterval(clip.timer);
+    if(!current(s)||s.clip!==clip||clip.discarded)return;
+    s.clip=null;
+    if(!clip.finishing){fatal(s,'The microphone stopped unexpectedly. Please start again.');return}
+    if(!clip.shouldSend||clip.voiceMs<MIN_VOICE_MS){
+      try{beginClip(s,note)}catch(e){fatal(s,'Could not restart recorder: '+(e.message||'unknown error'))}
+      return;
+    }
+    const type=recorder.mimeType||clip.chunks[0]?.type||format||'audio/webm';
+    const blob=new Blob(clip.chunks,{type});
+    if(blob.size<128){resumeListening(s,'No clear speech detected. Speak again.');return}
+    request({audio:true,blob,language:clip.language},s);
+  };
+  recorder.start(250);
+  setPhase('listening',note||'Speak naturally. I will send your message when you pause.');
+  const tick=()=>{
+    if(!current(s)||s.clip!==clip||clip.finishing)return;
+    const t=performance.now(),delta=Math.min(100,Math.max(0,t-clip.lastTick));clip.lastTick=t;
+    const rms=level(s),onset=Math.max(.010,s.noise*3.0),hold=Math.max(.006,s.noise*1.8);
+    if(!clip.hasSpeech){
+      if(rms>=onset){clip.burstMs+=delta;if(clip.burstMs>=100){clip.hasSpeech=true;clip.voiceMs=clip.burstMs;clip.lastVoice=t;clip.language=lang.value;setState('Listening','Speech detected. Pause briefly to send.');}}
+      else {clip.burstMs=0;s.noise=Math.max(.0015,Math.min(.03,s.noise*.96+rms*.04))}
+    }else if(rms>=hold){
+      clip.lastVoice=t;clip.voiceMs+=delta;
+    }
+    const age=t-clip.started;
+    if(clip.hasSpeech&&t-clip.lastVoice>=SILENCE_MS){finishClip(s,clip,clip.voiceMs>=MIN_VOICE_MS);return}
+    if(age>=MAX_TURN_MS){finishClip(s,clip,clip.hasSpeech&&clip.voiceMs>=MIN_VOICE_MS);return}
+    // This captures a few seconds of pre-roll so the first syllable is not lost.
+    if(!clip.hasSpeech&&clip.burstMs===0&&age>=IDLE_CLIP_MS)finishClip(s,clip,false);
+  };
+  clip.timer=setInterval(tick,SAMPLE_MS);
+}
+async function start(){
+  if(phase!=='stopped'||session)return;
+  clearError();lastRequest=null;
+  if(!audioCapable()){showError('Hands-free recording is unavailable. Try a current browser over HTTPS, or type a message.');return}
+  const s={epoch:++epoch,stream:null,context:null,source:null,analyser:null,samples:null,clip:null,resumeTimer:null,noise:.0035};
+  session=s;
+  setPhase('starting','Allow microphone access to begin.');
+  // Construct/resume the context inside the original Start gesture for iPhone Safari.
+  warmSpeech();
+  try{
+    s.context=new AudioContextClass();
+    const contextReady=s.context.resume().then(()=>null,e=>e);
+    s.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+    if(!current(s)){cleanupSession(s);return}
+    const contextError=await contextReady;if(contextError)throw contextError;
+    if(!current(s)){cleanupSession(s);return}
+    s.source=s.context.createMediaStreamSource(s.stream);s.analyser=s.context.createAnalyser();s.analyser.fftSize=1024;
+    s.source.connect(s.analyser);s.samples=new Float32Array(s.analyser.fftSize);s.byteSamples=new Uint8Array(s.analyser.fftSize);
+    s.stream.getAudioTracks().forEach(t=>t.addEventListener('ended',()=>{if(current(s))fatal(s,'Microphone disconnected. Please start again.')}));
+    cancelSpeech();enableMic(s);beginClip(s);
+  }catch(e){
+    if(!current(s)){cleanupSession(s);return}
+    const denied=['NotAllowedError','PermissionDeniedError','SecurityError'].includes(e.name);
+    fatal(s,denied?'Microphone permission denied. Enable microphone access in your browser settings and tap Start.':'Microphone unavailable: '+(e.message||e.name||'unknown error')+'. Try typing instead.');
+  }
+}
+async function request(payload,s=null){
+  const id=s?s.epoch:++epoch;
+  if(!opCurrent(id,s))return;
+  clearError();cancelSpeech();
+  if(s){discardClip(s);disableMic(s);clearTimeout(s.resumeTimer)}
+  lastRequest=payload.audio?null:payload;lastReply='';
+  setPhase('thinking',payload.audio?'Transcribing and preparing a reply…':'Sending your message…');
   putText('reply','Waiting for reply…','en-GB');
-  setState(payload.audio?'Transcribing…':'Thinking…',payload.audio?'Uploading your recording and detecting its language.':'Sending your message to the voice service.');
   if(payload.audio)putText('transcript','Transcribing your recording…','en-GB');
   else putText('transcript',payload.text,scriptUrdu(payload.text)||payload.language==='ur-PK'?'ur-PK':'en-GB');
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
+  const controller=new AbortController();activeRequest=controller;
+  const timeout=setTimeout(()=>controller.abort(),60000);
+  let playbackNote='';
   try{
     const dest=new URL(API);
-    let options={method:'POST',signal:controller.signal};
+    const options={method:'POST',signal:controller.signal};
     if(payload.audio){dest.searchParams.set('language',payload.language);options.headers={'Content-Type':payload.blob.type};options.body=payload.blob}
-    else {options.headers={'Content-Type':'application/json'};options.body=JSON.stringify({transcript:payload.text,language:payload.language})}
-    const resp=await fetch(dest,options);const data=await resp.json().catch(()=>({}));
-    if(!resp.ok)throw new Error('Voice service ('+resp.status+'): '+(data.error||'Request failed. Try again.'));
+    else{options.headers={'Content-Type':'application/json'};options.body=JSON.stringify({transcript:payload.text,language:payload.language})}
+    const response=await fetch(dest,options);
+    const data=await response.json().catch(()=>({}));
+    if(!opCurrent(id,s))return;
+    if(payload.audio&&response.status===422&&/no clear speech/i.test(data.error||'')){
+      putText('transcript','No clear speech detected.','en-GB');putText('reply','—','en-GB');
+      resumeListening(s,'No clear speech detected. Speak again.');return
+    }
+    if(!response.ok)throw new Error('Voice service ('+response.status+'): '+(data.error||'Request failed. Try again.'));
     if(payload.audio&&data.audio!==true)throw new Error('Audio transcription is not available on the current backend.');
     const answer=typeof data.reply==='string'?data.reply.trim().replace(/<think>[\s\S]*?<\/think>/g,'').trim():'';
-    if(!answer)throw new Error('The service returned no reply.');
     const transcript=typeof data.transcript==='string'?data.transcript:payload.text;
-    if(!transcript)throw new Error('The service returned no transcript.');
+    if(!answer||!transcript)throw new Error('The service returned an incomplete reply.');
     const detected=data.language==='ur-PK'||data.language==='en-GB'?data.language:scriptUrdu(transcript)?'ur-PK':'en-GB';
     putText('transcript',transcript,detected);putText('reply',answer,detected);
     lastReply=answer;lastLang=detected;lastRequest=null;
-    setState('Reply ready',detected==='ur-PK'?'Urdu detected · اردو':'English detected');speak(answer,detected);
-  }catch(e){putText('reply','No reply yet.','en-GB');showError(e.name==='AbortError'?'The voice service took too long. Try again.':e.message||'Network request failed. Check your connection.')}
-  finally{clearTimeout(timer);setPhase('idle')}
-}
-function release(s){
-  clearInterval(s.timer);s.stream?.getTracks().forEach(t=>t.stop());if(session===s)session=null;
-}
-function failRecording(s,message){if(s.failed)return;s.failed=true;try{if(s.recorder?.state==='recording')s.recorder.stop()}catch{}release(s);setPhase('idle');showError(message)}
-function finishRecording(){
-  if(phase!=='recording'||!session)return;
-  const s=session;setPhase('finishing');clearInterval(s.timer);setState('Preparing audio…','Please wait.');
-  try{s.recorder.stop()}catch{failRecording(s,'Could not stop recording. Try again.')}
-}
-async function start(){
-  if(phase!=='idle')return;
-  clearError();stopSpeech();lastRequest=null;
-  if(!audioCapable()){showError('Audio recording is unavailable. Use HTTPS and a current browser that supports MediaRecorder, or type your message.');return}
-  setPhase('requesting');setState('Requesting microphone…','Allow microphone access to record your message.');
-  let s={stream:null,recorder:null,chunks:[],size:0,timer:null,failed:false,language:lang.value,started:0};
-  session=s;
-  try{
-    s.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
-    const candidates=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus','audio/webm'];
-    const format=typeof MediaRecorder.isTypeSupported==='function'?candidates.find(t=>MediaRecorder.isTypeSupported(t)):undefined;
-    s.recorder=new MediaRecorder(s.stream,{...(format?{mimeType:format}:{}),audioBitsPerSecond:64000});
-    s.recorder.ondataavailable=e=>{
-      if(s.failed||!e.data.size)return;
-      s.size+=e.data.size;
-      if(s.size>MAX_BYTES){failRecording(s,'Recording is too large. Try a shorter message.');return}
-      s.chunks.push(e.data);
-    };
-    s.recorder.onerror=()=>failRecording(s,'Microphone recording failed. Try again.');
-    s.recorder.onstop=()=>{
-      release(s);if(s.failed)return;
-      const type=s.recorder.mimeType||s.chunks[0]?.type||format||'audio/webm';
-      const blob=new Blob(s.chunks,{type});
-      if(blob.size<128||Date.now()-s.started<350){setPhase('idle');showError('Recording is too short. Speak for a moment and try again.');return}
-      request({audio:true,blob,language:s.language});
-    };
-    s.stream.getAudioTracks().forEach(t=>t.addEventListener('ended',()=>{if(session===s&&!s.failed&&phase==='recording')failRecording(s,'Microphone disconnected. Try again.')}));
-    s.recorder.start(250);s.started=Date.now();setPhase('recording');
-    const tick=()=>{
-      const secs=Math.floor((Date.now()-s.started)/1000);
-      if(secs>=MAX_SECONDS){finishRecording();return}
-      setState('Recording '+String(secs).padStart(2,'0')+'s','Speak now · tap the microphone or Stop & send when finished.');
-    };
-    tick();s.timer=setInterval(tick,250);
+    // Keep the microphone muted and do not run VAD during synthesis.
+    setPhase('speaking',detected==='ur-PK'?'Urdu reply · microphone paused':'English reply · microphone paused');
+    clearTimeout(timeout);
+    playbackNote=await playReply(answer,detected,id,s);
+    if(!opCurrent(id,s))return;
+    if(s)resumeListening(s,playbackNote&&playbackNote!=='cancelled'?playbackNote+' Speak again.':'Speak naturally. I will send your message when you pause.');
+    else setPhase('stopped',playbackNote&&playbackNote!=='cancelled'?playbackNote:'Reply ready. Tap Start to begin a voice conversation.');
   }catch(e){
-    const denied=['NotAllowedError','PermissionDeniedError','SecurityError'].includes(e.name);
-    failRecording(s,denied?'Microphone permission denied. Allow microphone access in your browser’s site settings, then try again.':'Microphone unavailable: '+(e.message||e.name||'unknown error')+'. Check your microphone or type a message.');
-  }
+    if(!opCurrent(id,s))return;
+    putText('reply','No reply yet.','en-GB');
+    const message=e.name==='AbortError'?'Voice service timed out. Please try again.':e.message||'Network request failed.';
+    if(s){stopSession('Start again or type a message.',false);showError(message)}
+    else{setPhase('stopped','Try sending again.');showError(message)}
+  }finally{clearTimeout(timeout);if(activeRequest===controller)activeRequest=null}
 }
-mic.onclick=()=>phase==='recording'?finishRecording():start();
-stop.onclick=finishRecording;
-$('retry').onclick=()=>{if(phase==='idle'){if(lastRequest)request(lastRequest);else start()}};
-replay.onclick=()=>{if(lastReply)speak(lastReply,lastLang)};
-$('textForm').onsubmit=e=>{e.preventDefault();if(phase!=='idle')return;const t=typed.value.trim();if(!t)return;request({audio:false,text:t,language:lang.value})};
-window.addEventListener('pagehide',()=>{if(session){session.failed=true;try{session.recorder?.stop()}catch{}release(session)}stopSpeech()});
-setPhase('idle');
-if(!audioCapable())setState('Microphone unavailable','You can still type a message below.');
+async function replayLast(){
+  if(!lastReply||!(phase==='stopped'||phase==='listening'))return;
+  const s=session,id=s?s.epoch:++epoch;
+  if(s){discardClip(s);disableMic(s)}
+  setPhase('speaking','Replaying the reply · microphone paused');
+  const note=await playReply(lastReply,lastLang,id,s);
+  if(!opCurrent(id,s))return;
+  if(s)resumeListening(s,note||'Speak naturally.');
+  else setPhase('stopped',note||'Reply ready.');
+}
+mic.onclick=()=>session?stopSession():start();
+startButton.onclick=start;
+stop.onclick=()=>stopSession();
+$('retry').onclick=()=>{if(phase==='stopped'){if(lastRequest)request(lastRequest);else start()}};
+replay.onclick=replayLast;
+$('textForm').onsubmit=e=>{
+  e.preventDefault();if(!(phase==='stopped'||phase==='listening'))return;
+  const t=typed.value.trim();if(!t)return;
+  request({audio:false,text:t,language:lang.value},session);
+};
+// Avoid leaving a microphone recording in a hidden/background page.
+window.addEventListener('pagehide',()=>stopSession());
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&session)stopSession('Conversation stopped because this page was hidden.')});
+setPhase('stopped',audioCapable()?'Tap Start to begin a hands-free conversation.':'Microphone recording is unavailable here. You can still type below.');
 })();
 </script></body></html>
