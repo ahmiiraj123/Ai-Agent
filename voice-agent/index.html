@@ -26,7 +26,7 @@ let phase='stopped',session=null,epoch=0,activeRequest=null,activeSpeech=null,la
 const MAX_HISTORY=12;
 function showAudioNotice(t=''){const el=$('audioNotice');el.textContent=t;el.classList.toggle('hidden',!t)}
 function renderHistory(){const dest=$('history');dest.replaceChildren();$('historyEmpty').classList.toggle('hidden',history.length>0);for(const m of history){const row=document.createElement('div');row.className='turn '+m.role;const b=document.createElement('b');b.textContent=m.role==='user'?'You':$('agentName').textContent;const p=document.createElement('p');p.textContent=m.content;p.dir=scriptUrdu(m.content)?'rtl':'ltr';row.append(b,p);dest.append(row)}dest.scrollTop=dest.scrollHeight}
-async function refreshProfile(){try{const d=await BolProfile.request('settings');$('agentName').textContent=d.settings.name;$('profileStatus').textContent=d.username?'Signed in as '+d.username+' · persistent memory':'Guest · conversation memory only';$('profileLink').textContent=d.username?'Train agent':'Sign in / train agent'}catch(e){$('profileStatus').textContent=e.message}}
+async function refreshProfile(){try{const d=await BolProfile.request('settings');{const _tn=BolTable.value(BolTable.load(),'Agent name');$('agentName').textContent=_tn||d.settings.name}$('profileStatus').textContent=d.username?'Signed in as '+d.username+' · persistent memory':'Guest · conversation memory only';$('profileLink').textContent=d.username?'Train agent':'Sign in / train agent'}catch(e){$('profileStatus').textContent=e.message}}
 window.addEventListener('bol-profile-change',refreshProfile);refreshProfile();
 try{const _t=BolTable.load(),_n=BolTable.value(_t,'Agent name');if(_n)$('agentName').textContent=_n}catch{}
 function setState(t,s=''){state.textContent=t;sub.textContent=s;state.dataset.phase=phase}
@@ -257,13 +257,22 @@ async function request(payload,s=null){
     }
     if(!response.ok)throw new Error('Voice service ('+response.status+'): '+(data.error||'Request failed. Try again.'));
     if(payload.audio&&data.audio!==true)throw new Error('Audio transcription is not available on the current backend.');
-    const answer=typeof data.reply==='string'?data.reply.trim().replace(/<think>[\s\S]*?<\/think>/g,'').trim():'';
+    let answer=typeof data.reply==='string'?data.reply.trim().replace(/<think>[\s\S]*?<\/think>/g,'').trim():'';
+    /* Live backend may hardcode the default name; the training table name wins. */
+    {const _tn=BolTable.value(BolTable.load(),'Agent name');const _tq=typeof data.transcript==='string'?data.transcript:(payload.text||'');
+     if(_tn&&/what is your name|your name\?|tumhara naam|تمہارا نام|آپ کا نام/i.test(_tq)){
+       const _ur=scriptUrdu(_tq);
+       answer=_ur?('میرا نام '+_tn+' ہے۔ میں Softqira کا وائس ایجنٹ ہوں۔'):('My name is '+_tn+'. I am Softqira’s voice agent.');
+       data.agentName=_tn;
+       try{const _r=await fetch(dest,{method:'POST',headers:{...BolProfile.headers(),'Content-Type':'application/json'},body:JSON.stringify({transcript:'Repeat exactly this sentence and nothing else: '+answer,language:_ur?'ur-PK':'en-GB',table:BolTable.load(),history:[]})});
+         const _d=await _r.json().catch(()=>({}));if(_d.speech)data.speech=_d.speech;}catch{}
+     }}
     const transcript=typeof data.transcript==='string'?data.transcript:payload.text;
     if(!answer||!transcript)throw new Error('The service returned an incomplete reply.');
     const detected=data.language==='ur-PK'||data.language==='en-GB'?data.language:scriptUrdu(transcript)?'ur-PK':'en-GB';
     putText('transcript',transcript,detected);putText('reply',answer,detected);
     lastReply=answer;lastLang=detected;lastSpeech=data.speech;lastRequest=null;
-    if(data.agentName)$('agentName').textContent=data.agentName;
+    {const _tn=BolTable.value(BolTable.load(),'Agent name');$('agentName').textContent=_tn||data.agentName||$('agentName').textContent}
     history.push({role:'user',content:transcript},{role:'assistant',content:answer});history=history.slice(-MAX_HISTORY);renderHistory();
     if(!lastSpeech)showAudioNotice(data.speechError||'Server audio is unavailable.');
     else if(lastSpeech.fallback)showAudioNotice('Using the server’s '+(detected==='ur-PK'?'Urdu':'English')+' fallback voice; the selected neural voice is temporarily unavailable.');
