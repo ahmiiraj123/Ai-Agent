@@ -4,41 +4,133 @@
 :root{color-scheme:dark;--bg:#091426;--panel:#13223b;--line:#2e405c;--txt:#f1f7ff;--muted:#a7bad1;--cyan:#55e0e7;--violet:#9d82ff}*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:radial-gradient(ellipse 70% 45% at 50% 5%,#18395c 0%,transparent 75%),var(--bg);color:var(--txt);font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:680px;margin:auto;padding:26px 18px 70px}.eyebrow{color:var(--cyan);font-weight:750;font-size:12px;letter-spacing:.16em;text-transform:uppercase}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:clamp(35px,8vw,58px);line-height:1.12;letter-spacing:-.06em;margin:25px 0 13px}h1 span{background:linear-gradient(100deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}p{color:var(--muted)}.tag{border:1px solid var(--line);border-radius:99px;padding:5px 11px;color:var(--muted);font-size:12px;white-space:nowrap}.card{background:#15263ddd;border:1px solid var(--line);border-radius:24px;padding:23px;margin-top:23px;box-shadow:0 16px 48px #03091425}.label{display:block;color:#c7d6e9;font-size:13px;font-weight:650;margin-bottom:9px}.keyrow{display:flex;gap:9px}.keyrow input{flex:1;min-width:0;border:1px solid #486078;border-radius:12px;padding:13px 12px;background:#0a1930;color:white;font:inherit;outline-offset:3px}button{cursor:pointer;font:inherit;font-weight:700;border:0}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}.smallbtn{border-radius:12px;color:#f3f7ff;background:#2c3f5a;padding:0 15px}.hint{font-size:12px;margin:11px 0 0}.voicearea{text-align:center;padding:30px 5px 17px}.mic{display:inline-grid;place-items:center;width:132px;height:132px;border-radius:50%;margin:3px auto 18px;background:linear-gradient(135deg,#59e2e5,#9d7dfa);color:#071a30;box-shadow:0 0 0 11px #50e5e710,0 0 58px #6fc4ff46;transition:transform .2s,box-shadow .2s}.mic:active{transform:scale(.96)}.mic:disabled{opacity:.5;cursor:wait}.mic.listening{animation:pulse 1.15s infinite alternate;background:linear-gradient(135deg,#fb6d9a,#bd76fb)}@keyframes pulse{to{box-shadow:0 0 0 22px #fb6d9a10,0 0 67px #fb6d9a8a;transform:scale(1.035)}}.mic svg{width:55px;height:55px}.state{font-weight:750;font-size:19px;min-height:29px}.sub{font-size:13px;margin-top:5px}.controls{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:15px}.controls select{background:#0b1c33;color:white;border:1px solid #475a70;border-radius:12px;padding:10px;font:inherit}.outline{border:1px solid #526681;border-radius:12px;padding:10px 16px;background:transparent;color:white}.outline:disabled{opacity:.45}.error{background:#572538;border:1px solid #b45a73;color:#ffe3e9;padding:14px;border-radius:14px;margin-top:19px;white-space:pre-wrap}.hidden{display:none!important}.retry{background:#fff;color:#5b1831;padding:8px 14px;border-radius:10px;margin-top:12px}.exchange{display:grid;gap:16px}.box{background:#0a1b32;border:1px solid #324b67;border-radius:17px;padding:18px;min-height:84px;overflow-wrap:anywhere}.box h2{font-size:12px;text-transform:uppercase;letter-spacing:.13em;color:#89c9de;margin:0 0 8px}.box p{color:#f5f8ff;font-size:18px;margin:0;white-space:pre-wrap}.ur{font-family:system-ui,"Noto Nastaliq Urdu","Noto Naskh Arabic",sans-serif;line-height:2;direction:rtl;text-align:right}.footer{font-size:12px;text-align:center;padding-top:20px;color:#8da2b9}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}@media(min-width:620px){.exchange{grid-template-columns:1fr 1fr}}@media(max-width:380px){.keyrow{flex-direction:column}.smallbtn{padding:12px}}
 </style></head>
 <body><main>
-<div class="top"><div class="eyebrow">SOFTQIRA / VOICE LAB</div><div class="tag">Server-side AI</div></div>
+<div class="top"><div class="eyebrow">SOFTQIRA / VOICE LAB</div><div class="tag">Whisper audio</div></div>
 <h1>Speak naturally.<br><span>اردو یا English.</span></h1>
-<p>Your bilingual AI voice companion. Press the microphone, speak in Urdu or English, and hear a short reply.</p>
+<p>Your bilingual AI voice companion. Tap the microphone, speak in Urdu or English, then tap it again to send your recording.</p>
 
-<section class="card"><div class="voicearea"><button type="button" class="mic" id="mic" aria-label="Start listening"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button><div class="state" id="state" role="status" aria-live="polite">Tap to start speaking</div><p class="sub" id="sub">Microphone permission is requested before listening.</p><div class="controls"><label for="lang" class="label" style="margin:0">Speech language</label><select id="lang"><option value="auto">Auto (Urdu / English)</option><option value="ur-PK">Urdu — اردو</option><option value="en-GB">English</option></select><button class="outline" id="stop" disabled type="button">Stop</button><button class="outline" id="replay" disabled type="button">Replay reply</button></div></div><form id="textForm" style="display:flex;gap:9px;margin-top:16px"><input id="typed" aria-label="Type a message" placeholder="Or type a message…" maxlength="1000" required style="min-width:0;flex:1;padding:12px;border:1px solid #486078;border-radius:12px;background:#0a1930;color:white;font:inherit"><button class="smallbtn" id="send" type="submit">Send</button></form><div class="error hidden" id="error" role="alert"><span id="errtext"></span><div><button type="button" id="retry" class="retry">Try again</button></div></div></section>
+<section class="card"><div class="voicearea"><button type="button" class="mic" id="mic" aria-label="Start recording" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button><div class="state" id="state" role="status" aria-live="polite">Tap to record</div><p class="sub" id="sub">Your recording is transcribed securely by the voice service.</p><div class="controls"><label for="lang" class="label" style="margin:0">Language</label><select id="lang"><option value="auto">Auto (Urdu / English)</option><option value="ur-PK">Urdu — اردو</option><option value="en-GB">English</option></select><button class="outline" id="stop" disabled type="button">Stop &amp; send</button><button class="outline" id="replay" disabled type="button">Replay reply</button></div></div><form id="textForm" style="display:flex;gap:9px;margin-top:16px"><input id="typed" aria-label="Type a message" placeholder="Or type a message…" maxlength="1000" required style="min-width:0;flex:1;padding:12px;border:1px solid #486078;border-radius:12px;background:#0a1930;color:white;font:inherit"><button class="smallbtn" id="send" type="submit">Send</button></form><div class="error hidden" id="error" role="alert"><span id="errtext"></span><div><button type="button" id="retry" class="retry">Try again</button></div></div></section>
 <section class="card exchange" aria-label="Conversation"><div class="box"><h2>You said</h2><p id="transcript">Your words appear here…</p></div><div class="box"><h2>AI reply</h2><p id="reply">The answer appears here…</p></div></section>
-<p class="footer">Runs in your browser · Speech recognition availability varies by device · A supported Urdu TTS voice is required for Urdu audio.</p>
+<p class="footer">Audio is sent to Groq for transcription. A recording ends automatically after 30 seconds. Spoken replies depend on your device’s available voices.</p>
 </main>
 <script>
 (()=>{
 'use strict';
-const $=id=>document.getElementById(id),mic=$('mic'),state=$('state'),sub=$('sub'),error=$('error'),errtext=$('errtext'),lang=$('lang');
-const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
-
-let recognition=null,recording=false,busy=false,lastReply='',lastLang='en-GB',requestId=0;
-try{localStorage.removeItem('bol_ai_groq_key')}catch(e){}
+const $=id=>document.getElementById(id);
+const mic=$('mic'),state=$('state'),sub=$('sub'),error=$('error'),errtext=$('errtext'),lang=$('lang'),typed=$('typed'),send=$('send'),stop=$('stop'),replay=$('replay');
+const API='https://br-dark-thunder-bghnig5l-bolvoice.compute.c-9.eu-central-1.aws.neon.tech/';
+const MAX_SECONDS=30,MAX_BYTES=4*1024*1024;
+const audioCapable=()=>window.isSecureContext&&!!navigator.mediaDevices?.getUserMedia&&typeof MediaRecorder!=='undefined';
+let phase='idle',session=null,lastReply='',lastLang='en-GB',lastRequest=null;
 function setState(t,s=''){state.textContent=t;sub.textContent=s}
-function showError(t){errtext.textContent=t;error.classList.remove('hidden');setState('Something went wrong','Use Try again after fixing the issue.')}
 function clearError(){error.classList.add('hidden');errtext.textContent=''}
-function setBusy(b){busy=b;mic.disabled=b;$('send').disabled=b;mic.classList.toggle('listening',recording);$('stop').disabled=!recording}
-function scriptUrdu(t){return /[\u0600-\u06ff\u0750-\u077f\ufb50-\ufdff\ufe70-\ufeff]/.test(t)}
-function scriptLatin(t){return /[A-Za-z]/.test(t)}
-function detect(t,recognized){if(scriptUrdu(t))return 'ur-PK';if(lang.value==='ur-PK')return 'ur-PK';if(lang.value==='en-GB')return 'en-GB';if(recognized==='ur-PK'&&!scriptLatin(t))return 'ur-PK';return 'en-GB'}
-function stopSpeech(){try{speechSynthesis.cancel()}catch(e){}}
-function speak(t,l){stopSpeech();if(!('speechSynthesis'in window)){sub.textContent='Your browser has no text-to-speech support.';return}const u=new SpeechSynthesisUtterance(t);u.lang=l;u.rate=l==='ur-PK'?.92:1;const voices=speechSynthesis.getVoices();const exact=voices.find(v=>v.lang.toLowerCase()===l.toLowerCase()),regional=voices.find(v=>v.lang.toLowerCase().startsWith(l.slice(0,2).toLowerCase()));if(exact||regional)u.voice=exact||regional;else if(l==='ur-PK'){sub.textContent='Urdu text is shown. No Urdu speech voice is installed on this device; audio pronunciation may not work.';return}u.onerror=()=>{sub.textContent='Speech playback failed. Try Replay reply or install an appropriate voice.'};speechSynthesis.speak(u)}
-function stopListening(){recording=false;try{recognition?.stop()}catch(e){}mic.classList.remove('listening');$('stop').disabled=true}
-async function askGroq(t,l){clearError();setBusy(true);setState('Thinking…','Sending your words to the secure backend.');const id=++requestId;try{const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),25000);let resp;try{resp=await fetch('https://br-dark-thunder-bghnig5l-bolvoice.compute.c-9.eu-central-1.aws.neon.tech/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({transcript:t,language:l}),signal:controller.signal})}finally{clearTimeout(timeout)}const payload=await resp.json().catch(()=>({}));if(!resp.ok)throw new Error('Voice service ('+resp.status+'): '+(payload.error||'Request failed. Check backend availability and free-tier quota.'));let answer=payload.reply?.trim();if(!answer)throw new Error('Groq returned an empty answer. Try again.');if(id!==requestId)return;answer=answer.replace(/<think>[\s\S]*?<\/think>/g,'').trim();lastReply=answer;lastLang=l;$('reply').textContent=answer;$('reply').classList.toggle('ur',l==='ur-PK');$('replay').disabled=false;setState('Reply ready','Tap the microphone to ask another question.');speak(answer,l)}catch(e){if(id===requestId)showError(e.name==='AbortError'?'Groq took too long to respond. Check your internet connection and try again.':e.message||'Network request failed. Confirm internet access and backend availability.')}finally{setBusy(false)}}
-async function start(){if(busy)return;clearError();stopSpeech();if(!window.isSecureContext){showError('Microphone requires HTTPS. Open this app via its secure GitHub Pages URL.');return}if(!navigator.mediaDevices?.getUserMedia){showError('Microphone access is unavailable. Open the page over HTTPS in a current browser, and enable microphone access in your browser/site settings.');return}if(!Speech){showError('Speech recognition is not supported in this browser. Try the latest Chrome or a browser with Web Speech Recognition support.');return}
-setBusy(true);setState('Requesting microphone…','Approve the microphone prompt to continue.');
-let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){setBusy(false);const denied=['NotAllowedError','PermissionDeniedError','SecurityError'].includes(e.name);showError(denied?'Microphone permission denied. In browser/site settings allow Microphone access for this website, reload if needed, then tap Try again.':'Microphone unavailable ('+(e.name||'error')+'). Check your microphone, close other apps using it, and tap Try again.');return}finally{stream?.getTracks().forEach(t=>t.stop())}
-let r;try{r=new Speech();recognition=r;r.continuous=false;r.interimResults=false;r.maxAlternatives=1;r.lang=lang.value==='auto'?'ur-PK':lang.value;let hadResult=false;r.onstart=()=>{recording=true;setBusy(false);mic.classList.add('listening');$('stop').disabled=false;setState('Listening…','Speak clearly in Urdu or English. Tap Stop when finished.')};r.onresult=e=>{hadResult=true;const result=e.results?.[e.resultIndex||0]?.[0];const transcript=(result?.transcript||'').trim();stopListening();if(!transcript){showError('No speech detected. Move closer to your microphone and try again.');return}const detected=detect(transcript,r.lang);$('transcript').textContent=transcript;$('transcript').classList.toggle('ur',detected==='ur-PK');setState('Speech captured','Detected '+(detected==='ur-PK'?'Urdu':'English'));askGroq(transcript,detected)};
-r.onerror=e=>{recording=false;setBusy(false);const code=e.error||'unknown';showError(code==='no-speech'?'No speech detected. Speak closer to the microphone and tap Try again.':code==='not-allowed'||code==='service-not-allowed'?'Speech recognition permission denied. Allow microphone and speech recognition in browser settings, then tap Try again.':'Speech recognition error: '+code+'. Try again or choose your language manually.')};
-r.onend=()=>{recording=false;if(!hadResult)setBusy(false);if(!hadResult&&error.classList.contains('hidden'))setState('Stopped listening','No final transcript received. Tap the microphone to retry.')};r.start();setState('Starting recognition…','If recognition does not begin, select Urdu or English manually.')}catch(e){recording=false;setBusy(false);showError('Unable to start speech recognition: '+(e.message||e.name||'unknown error'))}}
-mic.onclick=()=>{if(recording){stopListening();return}start()};$('retry').onclick=start;$('stop').onclick=stopListening;$('replay').onclick=()=>{if(lastReply)speak(lastReply,lastLang)};
-$('textForm').onsubmit=e=>{e.preventDefault();if(busy||recording)return;const t=$('typed').value.trim();if(!t)return;stopSpeech();const l=detect(t,'');$('transcript').textContent=t;$('transcript').classList.toggle('ur',l==='ur-PK');askGroq(t,l)};
-if(!Speech)setState('Speech recognition not available','You can still type a message below.');
+function showError(t){errtext.textContent=t;error.classList.remove('hidden');setState('Something went wrong','You can try again or type a message.')}
+function setPhase(next){
+  phase=next;
+  const recording=phase==='recording';
+  mic.disabled=!(phase==='idle'||recording);
+  mic.classList.toggle('listening',recording);
+  mic.setAttribute('aria-pressed',String(recording));
+  mic.setAttribute('aria-label',recording?'Stop recording and send':'Start recording');
+  send.disabled=phase!=='idle';typed.disabled=phase!=='idle';lang.disabled=phase!=='idle';
+  stop.disabled=!recording;replay.disabled=phase!=='idle'||!lastReply;
+}
+function scriptUrdu(t){return /[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufeff]/.test(t)}
+function putText(id,text,language){
+  const el=$(id);el.textContent=text;el.classList.toggle('ur',language==='ur-PK');el.dir=language==='ur-PK'?'rtl':'ltr';el.lang=language==='ur-PK'?'ur':'en';
+}
+function stopSpeech(){try{window.speechSynthesis?.cancel()}catch{}}
+function speak(t,l){
+  stopSpeech();
+  if(!('speechSynthesis'in window)){sub.textContent='Your browser has no text-to-speech support.';return}
+  const u=new SpeechSynthesisUtterance(t);u.lang=l;u.rate=l==='ur-PK'?.92:1;
+  const voices=speechSynthesis.getVoices();
+  const voice=voices.find(v=>v.lang.toLowerCase()===l.toLowerCase())||voices.find(v=>v.lang.toLowerCase().startsWith(l.slice(0,2).toLowerCase()));
+  if(voice)u.voice=voice;
+  else if(l==='ur-PK'&&voices.length){sub.textContent='Urdu reply is ready. No Urdu voice is installed; read the reply or install an Urdu voice.';return}
+  u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled')sub.textContent='Speech playback failed. Try Replay reply or install an appropriate voice.'};
+  speechSynthesis.speak(u)
+}
+async function request(payload){
+  clearError();stopSpeech();lastRequest=payload;lastReply='';setPhase('sending');
+  putText('reply','Waiting for reply…','en-GB');
+  setState(payload.audio?'Transcribing…':'Thinking…',payload.audio?'Uploading your recording and detecting its language.':'Sending your message to the voice service.');
+  if(payload.audio)putText('transcript','Transcribing your recording…','en-GB');
+  else putText('transcript',payload.text,scriptUrdu(payload.text)||payload.language==='ur-PK'?'ur-PK':'en-GB');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),60000);
+  try{
+    const dest=new URL(API);
+    let options={method:'POST',signal:controller.signal};
+    if(payload.audio){dest.searchParams.set('language',payload.language);options.headers={'Content-Type':payload.blob.type};options.body=payload.blob}
+    else {options.headers={'Content-Type':'application/json'};options.body=JSON.stringify({transcript:payload.text,language:payload.language})}
+    const resp=await fetch(dest,options);const data=await resp.json().catch(()=>({}));
+    if(!resp.ok)throw new Error('Voice service ('+resp.status+'): '+(data.error||'Request failed. Try again.'));
+    if(payload.audio&&data.audio!==true)throw new Error('Audio transcription is not available on the current backend.');
+    const answer=typeof data.reply==='string'?data.reply.trim().replace(/<think>[\s\S]*?<\/think>/g,'').trim():'';
+    if(!answer)throw new Error('The service returned no reply.');
+    const transcript=typeof data.transcript==='string'?data.transcript:payload.text;
+    if(!transcript)throw new Error('The service returned no transcript.');
+    const detected=data.language==='ur-PK'||data.language==='en-GB'?data.language:scriptUrdu(transcript)?'ur-PK':'en-GB';
+    putText('transcript',transcript,detected);putText('reply',answer,detected);
+    lastReply=answer;lastLang=detected;lastRequest=null;
+    setState('Reply ready',detected==='ur-PK'?'Urdu detected · اردو':'English detected');speak(answer,detected);
+  }catch(e){putText('reply','No reply yet.','en-GB');showError(e.name==='AbortError'?'The voice service took too long. Try again.':e.message||'Network request failed. Check your connection.')}
+  finally{clearTimeout(timer);setPhase('idle')}
+}
+function release(s){
+  clearInterval(s.timer);s.stream?.getTracks().forEach(t=>t.stop());if(session===s)session=null;
+}
+function failRecording(s,message){if(s.failed)return;s.failed=true;try{if(s.recorder?.state==='recording')s.recorder.stop()}catch{}release(s);setPhase('idle');showError(message)}
+function finishRecording(){
+  if(phase!=='recording'||!session)return;
+  const s=session;setPhase('finishing');clearInterval(s.timer);setState('Preparing audio…','Please wait.');
+  try{s.recorder.stop()}catch{failRecording(s,'Could not stop recording. Try again.')}
+}
+async function start(){
+  if(phase!=='idle')return;
+  clearError();stopSpeech();lastRequest=null;
+  if(!audioCapable()){showError('Audio recording is unavailable. Use HTTPS and a current browser that supports MediaRecorder, or type your message.');return}
+  setPhase('requesting');setState('Requesting microphone…','Allow microphone access to record your message.');
+  let s={stream:null,recorder:null,chunks:[],size:0,timer:null,failed:false,language:lang.value,started:0};
+  session=s;
+  try{
+    s.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
+    const candidates=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus','audio/webm'];
+    const format=typeof MediaRecorder.isTypeSupported==='function'?candidates.find(t=>MediaRecorder.isTypeSupported(t)):undefined;
+    s.recorder=new MediaRecorder(s.stream,{...(format?{mimeType:format}:{}),audioBitsPerSecond:64000});
+    s.recorder.ondataavailable=e=>{
+      if(s.failed||!e.data.size)return;
+      s.size+=e.data.size;
+      if(s.size>MAX_BYTES){failRecording(s,'Recording is too large. Try a shorter message.');return}
+      s.chunks.push(e.data);
+    };
+    s.recorder.onerror=()=>failRecording(s,'Microphone recording failed. Try again.');
+    s.recorder.onstop=()=>{
+      release(s);if(s.failed)return;
+      const type=s.recorder.mimeType||s.chunks[0]?.type||format||'audio/webm';
+      const blob=new Blob(s.chunks,{type});
+      if(blob.size<128||Date.now()-s.started<350){setPhase('idle');showError('Recording is too short. Speak for a moment and try again.');return}
+      request({audio:true,blob,language:s.language});
+    };
+    s.stream.getAudioTracks().forEach(t=>t.addEventListener('ended',()=>{if(session===s&&!s.failed&&phase==='recording')failRecording(s,'Microphone disconnected. Try again.')}));
+    s.recorder.start(250);s.started=Date.now();setPhase('recording');
+    const tick=()=>{
+      const secs=Math.floor((Date.now()-s.started)/1000);
+      if(secs>=MAX_SECONDS){finishRecording();return}
+      setState('Recording '+String(secs).padStart(2,'0')+'s','Speak now · tap the microphone or Stop & send when finished.');
+    };
+    tick();s.timer=setInterval(tick,250);
+  }catch(e){
+    const denied=['NotAllowedError','PermissionDeniedError','SecurityError'].includes(e.name);
+    failRecording(s,denied?'Microphone permission denied. Allow microphone access in your browser’s site settings, then try again.':'Microphone unavailable: '+(e.message||e.name||'unknown error')+'. Check your microphone or type a message.');
+  }
+}
+mic.onclick=()=>phase==='recording'?finishRecording():start();
+stop.onclick=finishRecording;
+$('retry').onclick=()=>{if(phase==='idle'){if(lastRequest)request(lastRequest);else start()}};
+replay.onclick=()=>{if(lastReply)speak(lastReply,lastLang)};
+$('textForm').onsubmit=e=>{e.preventDefault();if(phase!=='idle')return;const t=typed.value.trim();if(!t)return;request({audio:false,text:t,language:lang.value})};
+window.addEventListener('pagehide',()=>{if(session){session.failed=true;try{session.recorder?.stop()}catch{}release(session)}stopSpeech()});
+setPhase('idle');
+if(!audioCapable())setState('Microphone unavailable','You can still type a message below.');
 })();
 </script></body></html>
