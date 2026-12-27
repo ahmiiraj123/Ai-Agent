@@ -56,7 +56,7 @@
     const wait=add('...','agent');
     try{
       const r=await fetch(BACKEND,{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({messages:history,table:[],agent_key:localStorage.getItem('agent_key')||''})});
+        body:JSON.stringify({transcript:text,language:'auto',table:[],history:history})});
       const data=await r.json();
       const reply=data.reply||data.text||data.message||'No reply';
       wait.textContent=reply;
