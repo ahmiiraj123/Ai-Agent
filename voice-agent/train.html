@@ -33,7 +33,7 @@ textarea{width:100%;font:inherit;padding:10px;background:#0a1930;color:white;bor
 <thead><tr><th>#</th><th>Sawal / Topic</th><th>Jawab / Detail</th><th></th></tr></thead>
 <tbody id="rows"></tbody></table></div>
 <div class="row"><button id="addRow" type="button" class="secondary">+ Add row</button>
-<p class="small" style="margin:0">Pehli rows: Agent name, Personality. Max 50 rows.</p></div>
+<p class="small" style="margin:0">Jo data likho ge agent wahi samajh kar jawab de ga. Max 50 rows.</p></div>
 </section>
 <div class="savebar"><p>Save karte hi agent isi table se jawab de ga.</p><button id="save" type="button">Save table</button></div>
 <p class="small">Table is device ke browser mein save hota hai aur har request ke sath agent ko bheja jata hai. Passwords ya sensitive data mat likho.</p>
@@ -51,11 +51,11 @@ function addRow(topic='',answer=''){
   tr.querySelector('.danger').onclick=()=>{tr.remove();renumber()};
   $('rows').append(tr);renumber();
 }
-BolTable.load().forEach(r=>addRow(r.topic,r.answer));
+const _rows=DataTable.load();(_rows.length?_rows:[{topic:'',answer:''},{topic:'',answer:''},{topic:'',answer:''}]).forEach(r=>addRow(r.topic,r.answer));
 $('addRow').onclick=()=>addRow();
 $('save').onclick=()=>{
   const rows=[...$('rows').children].map(tr=>({topic:tr.querySelector('.topic').value,answer:tr.querySelector('.answer').value}));
-  const saved=BolTable.save(rows);
+  const saved=DataTable.save(rows);
   $('rows').replaceChildren();saved.forEach(r=>addRow(r.topic,r.answer));
   notice('Table save ho gaya ('+saved.length+' rows). Ab voice agent par sawal poochho, jawab table se aye ga.');
   window.scrollTo({top:0,behavior:'smooth'});
