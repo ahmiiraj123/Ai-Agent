@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#091426"><title>Train your agent · Bol AI</title>
+<style>:root{color-scheme:dark;--bg:#091426;--panel:#13223b;--line:#2e405c;--txt:#f1f7ff;--muted:#a7bad1;--cyan:#55e0e7;--violet:#9d82ff}*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:radial-gradient(ellipse 70% 45% at 50% 5%,#18395c 0%,transparent 75%),var(--bg);color:var(--txt);font:16px/1.55 system-ui,-apple-system,sans-serif}main{max-width:680px;margin:auto;padding:26px 18px 70px}.eyebrow{color:var(--cyan);font-weight:750;font-size:12px;letter-spacing:.16em}h1{font-size:clamp(32px,8vw,50px);letter-spacing:-.05em;margin:20px 0 8px}h1 span{background:linear-gradient(100deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}p{color:var(--muted)}.card{background:#15263ddd;border:1px solid var(--line);border-radius:24px;padding:23px;margin-top:20px}label{display:block;font-size:13px;font-weight:650;color:#c7d6e9;margin:16px 0 7px}input,textarea,select{width:100%;border:1px solid #486078;border-radius:12px;padding:12px;background:#0a1930;color:#fff;font:inherit}textarea{min-height:80px}button{cursor:pointer;font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 18px}.primary{background:linear-gradient(135deg,#55e0e7,#9d82ff);color:#071a30}.outline{background:transparent;border:1px solid #526681;color:#fff}.row{display:flex;gap:9px;margin-top:14px;flex-wrap:wrap}.fact{display:flex;gap:8px;margin-top:9px}.fact input{flex:1}.saved{color:#7ee2a8;font-weight:700;min-height:24px;margin-top:12px}a{color:var(--cyan)}</style></head>
+<body><main>
+<div class="eyebrow">SOFTQIRA / VOICE LAB</div>
+<h1>Train your <span>agent.</span></h1>
+<p>Yahan agent ka naam, personality, instructions aur facts set karo. Save karte hi agent yahi use kare ga. Ye settings is device ke browser mein save hoti hain.</p>
+<section class="card">
+<label for="name">Agent name</label><input id="name" maxlength="40" placeholder="Bol">
+<label for="personality">Personality</label><textarea id="personality" maxlength="500"></textarea>
+<label for="instructions">Instructions</label><textarea id="instructions" maxlength="1000" placeholder="Masalan: Hamesha short jawab do. Softqira ki services batao."></textarea>
+<label>Voice</label>
+<select id="voice"><option value="auto">Auto — Urdu voice for Urdu, English voice for English</option><option value="ur">Urdu voice</option><option value="en">English voice</option></select>
+<label for="rate">Voice speed</label>
+<select id="rate"><option value="0.85">Slow</option><option value="1">Normal</option><option value="1.15">Fast</option></select>
+<div class="row"><button class="outline" id="test" type="button">▶ Test Urdu voice</button><button class="outline" id="testEn" type="button">▶ Test English voice</button></div>
+<label>Facts / knowledge</label>
+<div id="facts"></div>
+<div class="row"><button class="outline" id="add" type="button">+ Add fact</button></div>
+<div class="row"><button class="primary" id="save" type="button">Save training</button><button class="outline" id="clearHistory" type="button">Clear conversation memory</button></div>
+<div class="saved" id="saved" role="status"></div>
+<p><a href="index.html">← Back to voice agent</a></p>
+</section></main>
+<script>
+const KEY='bol-profile-v1',HKEY='bol-history-v1';
+const DEF={name:'Bol',personality:'Friendly, short and helpful. You are the Softqira voice agent.',instructions:'',facts:[],voice:'auto',rate:1};
+let p={...DEF};try{p={...DEF,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+const $=id=>document.getElementById(id);
+$('name').value=p.name;$('personality').value=p.personality;$('instructions').value=p.instructions;$('voice').value=p.voice||'auto';$('rate').value=String(p.rate||1);
+function factRow(v=''){const d=document.createElement('div');d.className='fact';const i=document.createElement('input');i.value=v;i.maxLength=300;i.placeholder='Masalan: Softqira London mein websites banata hai';const b=document.createElement('button');b.type='button';b.className='outline';b.textContent='Delete';b.onclick=()=>d.remove();d.append(i,b);$('facts').append(d)}
+(p.facts||[]).forEach(factRow);if(!(p.facts||[]).length)factRow();
+$('add').onclick=()=>factRow();
+function speak(text,tl){const a=new Audio('https://translate.google.com/translate_tts?ie=UTF-8&tl='+tl+'&client=tw-ob&q='+encodeURIComponent(text));a.playbackRate=Number($('rate').value)||1;a.play()}
+$('test').onclick=()=>speak('السلام علیکم، میرا نام '+($('name').value.trim()||'Bol')+' ہے۔ میں آپ کی کیا مدد کر سکتا ہوں؟','ur');
+$('testEn').onclick=()=>speak('Hello, my name is '+($('name').value.trim()||'Bol')+'. How can I help you?','en');
+$('save').onclick=()=>{const out={name:$('name').value.trim()||'Bol',personality:$('personality').value.trim(),instructions:$('instructions').value.trim(),voice:$('voice').value,rate:Number($('rate').value)||1,facts:[...document.querySelectorAll('#facts input')].map(i=>i.value.trim()).filter(Boolean)};localStorage.setItem(KEY,JSON.stringify(out));$('saved').textContent='Saved ✓ Agent ab "'+out.name+'" naam aur ye training use kare ga.'};
+$('clearHistory').onclick=()=>{localStorage.removeItem(HKEY);$('saved').textContent='Conversation memory clear ho gayi.'};
+</script></body></html>

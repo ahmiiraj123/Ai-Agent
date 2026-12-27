@@ -10,7 +10,7 @@
 
 <section class="card"><div class="voicearea"><button type="button" class="mic" id="mic" aria-label="Start conversation" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button><div class="state" id="state" role="status" aria-live="polite">Stopped</div><p class="sub" id="sub">Tap the microphone to start a hands-free conversation.</p><div class="controls"><button class="smallbtn sessionbtn" id="start" type="button">Start</button><button class="outline" id="stop" disabled type="button">Stop</button><label for="lang" class="label" style="margin:0">Language</label><select id="lang"><option value="auto">Auto (Urdu / English)</option><option value="ur-PK">Urdu — اردو</option><option value="en-GB">English</option></select><button class="outline" id="replay" disabled type="button">Replay reply</button></div></div><form id="textForm" style="display:flex;gap:9px;margin-top:16px"><input id="typed" aria-label="Type a message" placeholder="Or type a message…" maxlength="1000" required style="min-width:0;flex:1;padding:12px;border:1px solid #486078;border-radius:12px;background:#0a1930;color:white;font:inherit"><button class="smallbtn" id="send" type="submit">Send</button></form><div class="error hidden" id="error" role="alert"><span id="errtext"></span><div><button type="button" id="retry" class="retry">Try again</button></div></div></section>
 <section class="card exchange" aria-label="Conversation"><div class="box"><h2>You said</h2><p id="transcript">Your words appear here…</p></div><div class="box"><h2>AI reply</h2><p id="reply">The answer appears here…</p></div></section>
-<p class="footer">Audio is sent to Groq for transcription after you finish speaking. Each turn is limited to 30 seconds. Spoken replies use your device’s available voices.</p>
+<p class="footer">Audio is sent to Groq for transcription after you finish speaking. Each turn is limited to 30 seconds. Urdu and English replies use a server voice, not your device voice. Say “bye” or “Allah Hafiz” to end. <a href="train.html" style="color:#55e0e7">Train your agent →</a></p>
 </main>
 <script>
 (()=>{
@@ -18,6 +18,13 @@
 const $=id=>document.getElementById(id);
 const mic=$('mic'),startButton=$('start'),state=$('state'),sub=$('sub'),error=$('error'),errtext=$('errtext'),lang=$('lang'),typed=$('typed'),send=$('send'),stop=$('stop'),replay=$('replay');
 const API='https://br-dark-thunder-bghnig5l-bolvoice.compute.c-9.eu-central-1.aws.neon.tech/';
+const PROFILE_KEY='bol-profile-v1',HISTORY_KEY='bol-history-v1';
+const DEFAULT_PROFILE={name:'Bol',personality:'Friendly, short and helpful. You are the Softqira voice agent.',instructions:'',facts:[],voice:'auto',rate:1};
+function loadProfile(){try{const p=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}');return{...DEFAULT_PROFILE,...p,facts:Array.isArray(p.facts)?p.facts:[]}}catch{return{...DEFAULT_PROFILE}}}
+function saveProfile(p){try{localStorage.setItem(PROFILE_KEY,JSON.stringify(p))}catch{}}
+function loadHistory(){try{const h=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');return Array.isArray(h)?h.slice(-20):[]}catch{return[]}}
+function saveHistory(h){try{localStorage.setItem(HISTORY_KEY,JSON.stringify(h.slice(-20)))}catch{}}
+let profile=loadProfile(),history=loadHistory();
 const MAX_TURN_MS=30000,IDLE_CLIP_MS=5000,SILENCE_MS=1250,MIN_VOICE_MS=240,MAX_BYTES=4*1024*1024,SAMPLE_MS=50,ECHO_SETTLE_MS=250;
 const AudioContextClass=window.AudioContext||window.webkitAudioContext;
 const audioCapable=()=>window.isSecureContext&&!!navigator.mediaDevices?.getUserMedia&&typeof MediaRecorder!=='undefined'&&!!AudioContextClass;
@@ -48,8 +55,10 @@ function opCurrent(id,s){return epoch===id&&(s?current(s):session===null)}
 function disableMic(s){s?.stream?.getAudioTracks().forEach(track=>{track.enabled=false})}
 function enableMic(s){s?.stream?.getAudioTracks().forEach(track=>{track.enabled=true})}
 function cancelSpeech(){
+  stopBarge();
   const previous=activeSpeech;
   if(previous)previous.finish('cancelled');
+  try{activeAudio?.pause()}catch{}
   try{window.speechSynthesis?.cancel()}catch{}
 }
 function warmSpeech(){
@@ -60,37 +69,42 @@ function warmSpeech(){
     speechSynthesis.speak(u);
   }catch{}
 }
-function playReply(text,language,id,s){
+let activeAudio=null,bargeTimer=null;
+function stopBarge(){if(bargeTimer){clearInterval(bargeTimer);bargeTimer=null}}
+function startBarge(s,id){
+  stopBarge();if(!s||!s.analyser)return;
+  enableMic(s);let loudMs=0,last=performance.now();
+  bargeTimer=setInterval(()=>{
+    if(!opCurrent(id,s)){stopBarge();return}
+    const t=performance.now(),delta=t-last;last=t;
+    const rms=level(s);
+    if(rms>Math.max(.025,s.noise*7)){loudMs+=delta;if(loudMs>=320){stopBarge();cancelSpeech();}}else loudMs=0;
+  },50);
+}
+function ttsChunks(text){
+  const clean=text.replace(/\s+/g,' ').trim(),chunks=[];let rest=clean;
+  while(rest.length>170){let cut=rest.lastIndexOf(' ',170);if(cut<60)cut=170;chunks.push(rest.slice(0,cut));rest=rest.slice(cut).trim()}
+  if(rest)chunks.push(rest);return chunks;
+}
+function playReply(text,language,id,s,serverAudio){
   cancelSpeech();
   if(!opCurrent(id,s))return Promise.resolve('cancelled');
-  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return Promise.resolve('Audio playback is unavailable; the reply is shown as text.');
-  const voices=speechSynthesis.getVoices();
-  const voice=voices.find(v=>v.lang.toLowerCase()===language.toLowerCase())||voices.find(v=>v.lang.toLowerCase().startsWith(language.slice(0,2).toLowerCase()));
-  if(language==='ur-PK'&&!voice&&voices.length)return Promise.resolve('No Urdu speech voice is installed; the reply is shown as text.');
+  const tl=profile.voice==='ur'?'ur':profile.voice==='en'?'en':language==='ur-PK'?'ur':'en';
+  const sources=serverAudio?['data:audio/mpeg;base64,'+serverAudio]:ttsChunks(text).map(c=>'https://translate.google.com/translate_tts?ie=UTF-8&tl='+tl+'&client=tw-ob&q='+encodeURIComponent(c));
   return new Promise(resolve=>{
-    const u=new SpeechSynthesisUtterance(text);u.lang=language;u.rate=language==='ur-PK'?.92:1;if(voice)u.voice=voice;
-    let finished=false,started=false,quietChecks=0,timer=null,startTimer=null,watchdog=null;
-    const playback={finish:result=>{
-      if(finished)return;
-      finished=true;clearTimeout(timer);clearTimeout(startTimer);clearInterval(watchdog);
-      if(activeSpeech===playback)activeSpeech=null;
-      u.onstart=u.onend=u.onerror=null;
-      resolve(result);
-    }};
+    let i=0,finished=false;
+    const playback={finish:result=>{if(finished)return;finished=true;stopBarge();try{activeAudio?.pause()}catch{}activeAudio=null;if(activeSpeech===playback)activeSpeech=null;resolve(result)}};
     activeSpeech=playback;
-    u.onstart=()=>{started=true;clearTimeout(startTimer)};
-    u.onend=()=>playback.finish('');
-    u.onerror=e=>playback.finish(e.error==='interrupted'||e.error==='canceled'?'cancelled':'Speech playback unavailable; the reply is shown as text.');
-    const abandon=message=>{playback.finish(message);try{speechSynthesis.cancel()}catch{}};
-    startTimer=setTimeout(()=>{if(!started&&!speechSynthesis.speaking)abandon('Speech playback did not start; the reply is shown as text.')},8000);
-    watchdog=setInterval(()=>{
-      if(!opCurrent(id,s)){abandon('cancelled');return}
-      if(speechSynthesis.speaking){started=true;quietChecks=0}
-      else if(started&&!speechSynthesis.pending){if(++quietChecks>=3)playback.finish('')}
-      else quietChecks=0;
-    },250);
-    timer=setTimeout(()=>abandon('Speech playback timed out; the reply is shown as text.'),Math.min(90000,Math.max(30000,text.length*200+10000)));
-    try{speechSynthesis.speak(u)}catch{playback.finish('Speech playback failed; the reply is shown as text.')}
+    const next=()=>{
+      if(finished)return;
+      if(!opCurrent(id,s)){playback.finish('cancelled');return}
+      if(i>=sources.length){playback.finish('');return}
+      const a=new Audio(sources[i++]);a.playbackRate=Number(profile.rate)||1;activeAudio=a;
+      a.onended=next;a.onerror=()=>playback.finish('Urdu/English voice playback failed; the reply is shown as text.');
+      a.play().catch(()=>playback.finish('Voice playback was blocked; tap Replay reply.'));
+    };
+    startBarge(s,id);
+    next();
   });
 }
 function discardClip(s){
@@ -239,7 +253,7 @@ async function request(payload,s=null){
     const dest=new URL(API);
     const options={method:'POST',signal:controller.signal};
     if(payload.audio){dest.searchParams.set('language',payload.language);options.headers={'Content-Type':payload.blob.type};options.body=payload.blob}
-    else{options.headers={'Content-Type':'application/json'};options.body=JSON.stringify({transcript:payload.text,language:payload.language})}
+    else{options.headers={'Content-Type':'application/json'};const ctx='[Agent profile: your name is '+profile.name+'. You are the Softqira voice agent, never say you are ChatGPT. Personality: '+profile.personality+(profile.instructions?' Instructions: '+profile.instructions:'')+(profile.facts.length?' Known facts: '+profile.facts.join('; '):'')+(history.length?' Recent conversation: '+history.map(h=>h.role+': '+h.text).join(' | '):'')+' Reply only with your answer, 1-2 short sentences, in the user language.]\nUser: '+payload.text;options.body=JSON.stringify({transcript:ctx,language:payload.language,profile,history})}
     const response=await fetch(dest,options);
     const data=await response.json().catch(()=>({}));
     if(!opCurrent(id,s))return;
@@ -253,13 +267,24 @@ async function request(payload,s=null){
     const transcript=typeof data.transcript==='string'?data.transcript:payload.text;
     if(!answer||!transcript)throw new Error('The service returned an incomplete reply.');
     const detected=data.language==='ur-PK'||data.language==='en-GB'?data.language:scriptUrdu(transcript)?'ur-PK':'en-GB';
-    putText('transcript',transcript,detected);putText('reply',answer,detected);
-    lastReply=answer;lastLang=detected;lastRequest=null;
+    profile=loadProfile();
+    const low=transcript.toLowerCase();
+    const nameChange=transcript.match(/(?:your name is|tumhara naam|tumhara nam|apna naam|apna nam)\s+([\p{L}][\p{L} ]{0,30}?)(?:\s+(?:hai|rakho|rakh lo|kar do)|[.!?]|$)/iu)||transcript.match(/(?:تمہارا نام|اپنا نام)\s+([\u0600-\u06ff ]{2,30}?)(?:\s+(?:ہے|رکھو)|[۔.!?]|$)/u);
+    const isBye=/\b(bye|goodbye|allah hafiz|khuda hafiz)\b/i.test(low)||/اللہ حافظ|خدا حافظ|بند کرو|الوداع/.test(transcript);
+    const asksName=/your name|tumhara naam|tumhara nam|naam kya|nam kya/.test(low)||/تمہارا نام|نام کیا/.test(transcript);
+    let finalAnswer=answer.replace(/ChatGPT/gi,profile.name),endAfter=false;
+    if(nameChange&&nameChange[1].trim()){profile.name=nameChange[1].trim();saveProfile(profile);finalAnswer=detected==='ur-PK'?'ٹھیک ہے، اب میرا نام '+profile.name+' ہے۔':'Okay, my name is now '+profile.name+'.';}
+    else if(asksName){finalAnswer=detected==='ur-PK'?'میرا نام '+profile.name+' ہے، میں Softqira کا وائس ایجنٹ ہوں۔':'My name is '+profile.name+', the Softqira voice agent.';}
+    if(isBye){finalAnswer=detected==='ur-PK'?'اللہ حافظ!':'Goodbye, Allah Hafiz!';endAfter=true;}
+    history.push({role:'user',text:transcript},{role:'agent',text:finalAnswer});history=history.slice(-20);saveHistory(history);
+    putText('transcript',transcript,detected);putText('reply',finalAnswer,detected);
+    lastReply=finalAnswer;lastLang=detected;lastRequest=null;
     // Keep the microphone muted and do not run VAD during synthesis.
-    setPhase('speaking',detected==='ur-PK'?'Urdu reply · microphone paused':'English reply · microphone paused');
+    setPhase('speaking',detected==='ur-PK'?'Urdu voice · speak to interrupt':'English voice · speak to interrupt');
     clearTimeout(timeout);
-    playbackNote=await playReply(answer,detected,id,s);
+    playbackNote=await playReply(finalAnswer,detected,id,s,typeof data.audioBase64==='string'?data.audioBase64:null);
     if(!opCurrent(id,s))return;
+    if(endAfter){stopSession('Conversation ended. Tap Start to talk again.');return}
     if(s)resumeListening(s,playbackNote&&playbackNote!=='cancelled'?playbackNote+' Speak again.':'Speak naturally. I will send your message when you pause.');
     else setPhase('stopped',playbackNote&&playbackNote!=='cancelled'?playbackNote:'Reply ready. Tap Start to begin a voice conversation.');
   }catch(e){
@@ -274,7 +299,7 @@ async function replayLast(){
   if(!lastReply||!(phase==='stopped'||phase==='listening'))return;
   const s=session,id=s?s.epoch:++epoch;
   if(s){discardClip(s);disableMic(s)}
-  setPhase('speaking','Replaying the reply · microphone paused');
+  setPhase('speaking','Replaying the reply · speak to interrupt');
   const note=await playReply(lastReply,lastLang,id,s);
   if(!opCurrent(id,s))return;
   if(s)resumeListening(s,note||'Speak naturally.');
