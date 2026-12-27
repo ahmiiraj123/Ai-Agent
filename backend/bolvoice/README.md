@@ -5,4 +5,4 @@ POST / accepts JSON {transcript, language, history} or multipart audio, language
  
 POST /auth/register and /auth/login accept username/password; POST /auth/logout invalidates the opaque session; GET/PUT /settings retrieve and update an authenticated profile. Guest settings are the fixed Softqira defaults. The browser uses tab-scoped session storage for the 24-hour auth session only, not provider credentials. Passwords use salted scrypt; session tokens are hashed in Neon. Conversation history is bounded and stays in the page; saved profile configuration, facts and explicit rename requests persist in Neon. Sign in with the same account across devices. No public shared write endpoint. Best-effort per-instance request limits; the public demo is not a commercial-scale unauthenticated service.
  
-The source depends on edge-tts-universal (AGPL-3.0); its source is available at https://github.com/travisvn/edge-tts-universal (v1.4.0) along with its license. The public repository contains the function source and pinned dependencies, enabling reproduction of the build.
+The neural speech client uses the MIT-licensed node-edge-tts package.

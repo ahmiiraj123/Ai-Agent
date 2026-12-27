@@ -265,6 +265,7 @@ async function request(payload,s=null){
     if(data.agentName)$('agentName').textContent=data.agentName;
     history.push({role:'user',content:transcript},{role:'assistant',content:answer});history=history.slice(-MAX_HISTORY);renderHistory();
     if(!lastSpeech)showAudioNotice(data.speechError||'Server audio is unavailable.');
+    else if(lastSpeech.fallback)showAudioNotice('Using the server’s '+(detected==='ur-PK'?'Urdu':'English')+' fallback voice; the selected neural voice is temporarily unavailable.');
     // Monitor the echo-cancelled microphone while playing normal replies.
     setPhase('speaking',data.goodbye?'Ending conversation after goodbye.':(s?'Speak to interrupt the reply.':'Playing server-generated '+(detected==='ur-PK'?'Urdu':'English')+' audio.'));
     clearTimeout(timeout);

@@ -1,5 +1,5 @@
 import { neon } from '@neondatabase/serverless';
-import { Communicate } from 'edge-tts-universal';
+import { EdgeTTS } from 'node-edge-tts';
 import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 
@@ -34,7 +34,7 @@ function renameOf(text){
   for(const re of patterns){const m=clean.match(re);if(m){const n=m[1].trim().replace(/^["'“‘]+|["'”’]+$/g,'');if(/^[\p{L}\p{N}][\p{L}\p{N}\p{M} ._-]{0,39}$/u.test(n)&&n.split(/\s+/).length<=4&&!/^(?:chat\s*gpt|what|kya|کیا|کون)$/i.test(n))return n;}}
   return null;
 }
-function goodbyeOf(t){const s=t.toLowerCase().trim().replace(/[.,!?۔؟؛،]+/g,' ').replace(/\s+/g,' ').trim();return /^(?:please )?(?:bye(?: bye)?|goodbye|good bye|see you(?: later)?|stop(?: listening| the conversation| the session| now)?|end (?:this |the )?(?:call|conversation|session)|allah\s*(?:hafiz|hafez)|khuda\s*(?:hafiz|hafez)|(?:ab )?band kar(?:o| do| dena)|اللہ حافظ|خدا حافظ|(?:اب )?بند (?:کرو|کر دو|کردو|کر دیں)|خدا نگہبان|خدا نگہدار)(?: please| now| جی| شکریہ)?$/iu.test(s);}
+function goodbyeOf(t){const s=t.toLowerCase().trim().replace(/[.,!?۔؟؛،]+/g,' ').replace(/\s+/g,' ').trim();return /^(?:please )?(?:bye(?: bye)?|goodbye|good bye|see you(?: later)?|stop(?: listening| the conversation| the session| now)?|end (?:this |the )?(?:call|conversation|session)|allah\s*(?:hafiz|hafez)|khuda\s*(?:hafiz|hafez)|(?:ab )?band kar(?:o| do| dena)|اللہ حافظ|خدا حافظ|(?:اب )?بند (?:کرو|کر دو|کردو|کر دیں)|خدا نگہبان|خدا نگہدار|الوداع)(?: please| now| جی| شکریہ)?$/iu.test(s);}
 function nameQuestion(t){return /^(?:please\s+)?(?:what(?:'s| is) your name|who are you|(?:tumhara|aapka|aap ka|apka|ap ka) naam kya (?:hai|hey)|(?:تمہارا|تمھارا|آپ کا|اپ کا) نام کیا ہے|آپ کون ہیں|تم کون ہو)[?؟.!۔ ]*$/iu.test(t.trim())}
 async function read(req,max){
   if(Number(req.headers.get('content-length'))>max)throw err('Request too large.',413);
@@ -78,14 +78,10 @@ async function authenticate(req,signup){
 }
 async function edgeTts(t,voice){
   const chunks=[];
-  // Edge's online neural speech service; no browser synthesis or extra API key.
-  const stream=new Communicate(t,{voice,connectionTimeout:10000,rate:'-4%'}).stream();
-  let timeout;
-  try{
-    await Promise.race([(async()=>{for await(const c of stream)if(c.type==='audio'&&c.data)chunks.push(Buffer.from(c.data))})(),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(new Error('Speech timed out')),20000)})]);
-    const bytes=Buffer.concat(chunks);if(bytes.length<512||bytes.length>2*1024*1024)throw new Error('No valid speech audio');
-    return {mime:'audio/mpeg',voice,provider:'edge-tts',base64:bytes.toString('base64')};
-  } finally {clearTimeout(timeout);stream.return().catch(()=>{})}
+  const engine=new EdgeTTS({voice,lang:voice.slice(0,5),timeout:6500,rate:'-4%'});
+  for await(const c of engine.streamAudio(t))if(Buffer.isBuffer(c))chunks.push(c);
+  const bytes=Buffer.concat(chunks);if(bytes.length<512||bytes.length>2*1024*1024)throw new Error('No valid speech audio');
+  return {mime:'audio/mpeg',voice,provider:'edge-tts',base64:bytes.toString('base64')};
 }
 // The alternate keyless service provides real server-side speech in both languages.
 // Its voice is locale-specific (not a named gender-selectable neural voice).
@@ -108,7 +104,8 @@ async function tts(text,voice,language){
     try{return await edgeTts(text,voice)}catch(e){
       // Report only a non-sensitive diagnostic classification to the function logs.
       const status=String(e?.message||'').match(/(?:status|response)[: ]+(\d{3})/i)?.[1];
-      console.warn('Neural speech unavailable:',e?.name||'Error',e?.code||'',status||'');
+      const reason=/timed? ?out|timeout/i.test(String(e?.message))?'timeout':/getaddrinfo|ENOTFOUND|EAI_AGAIN/i.test(String(e?.message))?'dns':/403|forbidden/i.test(String(e?.message))?'forbidden':'connection';
+      console.warn('Neural speech unavailable:',reason,e?.code||'',status||'');
       edgeRetryAt=Date.now()+60000;
     }
   }
